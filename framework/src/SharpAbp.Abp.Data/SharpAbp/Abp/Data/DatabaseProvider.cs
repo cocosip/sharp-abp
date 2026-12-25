@@ -16,6 +16,7 @@ namespace SharpAbp.Abp.Data
         Dm,
         OpenGauss,
         GaussDB,
+        Kingbase,
 
         /// <summary>
         /// OceanBase. A tenant runs in an Oracle- or MySQL-compatible mode; Oracle mode is the default

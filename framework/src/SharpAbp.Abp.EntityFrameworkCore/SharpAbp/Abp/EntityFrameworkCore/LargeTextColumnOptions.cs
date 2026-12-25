@@ -1,4 +1,4 @@
-﻿using SharpAbp.Abp.Data;
+using SharpAbp.Abp.Data;
 using System.Collections.Generic;
 
 namespace SharpAbp.Abp.EntityFrameworkCore
@@ -93,6 +93,11 @@ namespace SharpAbp.Abp.EntityFrameworkCore
                 BinaryColumnType = "bytea"
             },
             [DatabaseProvider.OpenGauss] = new()
+            {
+                StringColumnType = "text",
+                BinaryColumnType = "bytea"
+            },
+            [DatabaseProvider.Kingbase] = new()
             {
                 StringColumnType = "text",
                 BinaryColumnType = "bytea"

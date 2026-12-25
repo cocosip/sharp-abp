@@ -1,4 +1,4 @@
-﻿using SharpAbp.Abp.Data;
+using SharpAbp.Abp.Data;
 using SharpAbp.Abp.EntityFrameworkCore;
 
 namespace Microsoft.EntityFrameworkCore
@@ -71,6 +71,16 @@ namespace Microsoft.EntityFrameworkCore
         public static bool IsUsingOpenGauss(this ModelBuilder modelBuilder)
         {
             return modelBuilder.GetSharpAbpDatabaseProvider() == DatabaseProvider.OpenGauss;
+        }
+
+        /// <summary>
+        /// Checks if the model is using Kingbase database provider.
+        /// </summary>
+        /// <param name="modelBuilder">The ModelBuilder instance.</param>
+        /// <returns>True if using Kingbase database provider; otherwise, false.</returns>
+        public static bool IsUsingKingbase(this ModelBuilder modelBuilder)
+        {
+            return modelBuilder.GetSharpAbpDatabaseProvider() == DatabaseProvider.Kingbase;
         }
 
         /// <summary>

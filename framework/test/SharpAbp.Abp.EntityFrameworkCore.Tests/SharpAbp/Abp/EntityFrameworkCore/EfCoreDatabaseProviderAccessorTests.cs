@@ -353,7 +353,7 @@ namespace SharpAbp.Abp.EntityFrameworkCore
         public void GetDatabaseProviderOrNullByEfCoreName_OpenGauss_ShouldReturnOpenGauss()
         {
             // Act & Assert
-            Assert.Equal(DatabaseProvider.OpenGauss, _databaseProviderAccessor.GetDatabaseProviderOrNullByEfCoreName("OpenG.EntityFrameworkCore.OpenGauss"));
+            Assert.Equal(DatabaseProvider.OpenGauss, _databaseProviderAccessor.GetDatabaseProviderOrNullByEfCoreName("OpenGauss.EntityFrameworkCore"));
         }
 
         /// <summary>

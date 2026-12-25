@@ -133,6 +133,8 @@
 		<PackageVersion Include="Sharp.OceanBase.EntityFrameworkCore" Version="[10.0.2,11.0.0)" />
 		<PackageVersion Include="Devart.Data.Oracle.EFCore" Version="[11.3.268.10,)" />
 		<PackageVersion Include="DotNetCore.EntityFrameworkCore.GaussDB" Version="[10.0.1,)" />
+		<PackageVersion Include="Sharp.Kingbase.EntityFrameworkCore" Version="[10.0.0,11.0.0)" />
+		<PackageVersion Include="Sharp.OpenGauss.EntityFrameworkCore" Version="[10.0.0,11.0.0)" />
 		<PackageVersion Include="Asp.Versioning.Mvc.ApiExplorer" Version="10.2.1" />
 		<PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="$(EfCorePackageVersion)" />
 		<PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(EfCorePackageVersion)" />
@@ -151,6 +153,8 @@
 		<PackageVersion Include="Minio" Version="7.0.0" />
 		<PackageVersion Include="NSubstitute" Version="6.2.0" />
 		<PackageVersion Include="OceanBaseConnector" Version="[0.5.1,)" />
+		<PackageVersion Include="KingbaseConnector" Version="[0.2.0,)" />
+		<PackageVersion Include="OpenGaussConnector" Version="[0.2.2,)" />
 		<PackageVersion Include="OpenTelemetry" Version="1.20.1" />
 		<PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.20.1" />
 		<PackageVersion Include="OpenTelemetry.Exporter.Console" Version="1.20.1" />

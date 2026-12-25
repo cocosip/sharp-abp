@@ -52,6 +52,7 @@ namespace SharpAbp.Abp.EntityFrameworkCore
                 "DM" => (DatabaseProvider?)DatabaseProvider.Dm,
                 "OPENGAUSS" => (DatabaseProvider?)DatabaseProvider.OpenGauss,
                 "GAUSSDB" => (DatabaseProvider?)DatabaseProvider.GaussDB,
+                "KINGBASE" => (DatabaseProvider?)DatabaseProvider.Kingbase,
                 "OCEANBASE" => (DatabaseProvider?)DatabaseProvider.OceanBase,
                 _ => null,
             };
@@ -88,8 +89,9 @@ namespace SharpAbp.Abp.EntityFrameworkCore
                 "DM.EntityFrameworkCore" => (DatabaseProvider?)DatabaseProvider.Dm,
                 // Previous Dameng provider package, kept for hosts that still use it.
                 "DM.Microsoft.EntityFrameworkCore" => (DatabaseProvider?)DatabaseProvider.Dm,
-                "OpenG.EntityFrameworkCore.OpenGauss" => (DatabaseProvider?)DatabaseProvider.OpenGauss,
+                "OpenGauss.EntityFrameworkCore" => (DatabaseProvider?)DatabaseProvider.OpenGauss,
                 "DotNetCore.EntityFrameworkCore.GaussDB" => (DatabaseProvider?)DatabaseProvider.GaussDB,
+                "Kingbase.EntityFrameworkCore" => (DatabaseProvider?)DatabaseProvider.Kingbase,
                 _ => null
             };
 
@@ -97,6 +99,12 @@ namespace SharpAbp.Abp.EntityFrameworkCore
             if (result == null && providerName.StartsWith("OceanBase.EntityFrameworkCore", StringComparison.Ordinal))
             {
                 result = DatabaseProvider.OceanBase;
+            }
+
+            // Kingbase ships one provider assembly per EF Core major version.
+            if (result == null && providerName.StartsWith("Kingbase.EntityFrameworkCore", StringComparison.Ordinal))
+            {
+                result = DatabaseProvider.Kingbase;
             }
 
             Logger.LogDebug("Resolved database provider '{DatabaseProvider}' for EF Core provider name '{ProviderName}'", result, providerName);

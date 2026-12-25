@@ -21,6 +21,7 @@
     <Project Path="src/SharpAbp.Abp.ConcurrencyLimiting/SharpAbp.Abp.ConcurrencyLimiting.csproj" />
     <Project Path="src/SharpAbp.Abp.Crypto/SharpAbp.Abp.Crypto.csproj" />
     <Project Path="src/SharpAbp.Abp.Dapper.OceanBase/SharpAbp.Abp.Dapper.OceanBase.csproj" />
+    <Project Path="src/SharpAbp.Abp.Dapper.Kingbase/SharpAbp.Abp.Dapper.Kingbase.csproj" />
     <Project Path="src/SharpAbp.Abp.Dapper.Oracle/SharpAbp.Abp.Dapper.Oracle.csproj" />
     <Project Path="src/SharpAbp.Abp.Dapper.PostgreSql/SharpAbp.Abp.Dapper.PostgreSql.csproj" />
     <Project Path="src/SharpAbp.Abp.Dapper/SharpAbp.Abp.Dapper.csproj" />
@@ -30,10 +31,12 @@
     <Project Path="src/SharpAbp.Abp.Data/SharpAbp.Abp.Data.csproj" />
     <Project Path="src/SharpAbp.Abp.DbConnections.DM/SharpAbp.Abp.DbConnections.DM.csproj" />
     <Project Path="src/SharpAbp.Abp.DbConnections.GaussDB/SharpAbp.Abp.DbConnections.GaussDB.csproj" />
+    <Project Path="src/SharpAbp.Abp.DbConnections.Kingbase/SharpAbp.Abp.DbConnections.Kingbase.csproj" />
     <Project Path="src/SharpAbp.Abp.DbConnections.MySQL/SharpAbp.Abp.DbConnections.MySQL.csproj" />
     <Project Path="src/SharpAbp.Abp.DbConnections.Oracle.Devart/SharpAbp.Abp.DbConnections.Oracle.Devart.csproj" />
     <Project Path="src/SharpAbp.Abp.DbConnections.Oracle/SharpAbp.Abp.DbConnections.Oracle.csproj" />
     <Project Path="src/SharpAbp.Abp.DbConnections.OceanBase/SharpAbp.Abp.DbConnections.OceanBase.csproj" />
+    <Project Path="src/SharpAbp.Abp.DbConnections.OpenGauss/SharpAbp.Abp.DbConnections.OpenGauss.csproj" />
     <Project Path="src/SharpAbp.Abp.DbConnections.PostgreSql/SharpAbp.Abp.DbConnections.PostgreSql.csproj" />
     <Project Path="src/SharpAbp.Abp.DbConnections.Sqlite/SharpAbp.Abp.DbConnections.Sqlite.csproj" />
     <Project Path="src/SharpAbp.Abp.DbConnections.SqlServer/SharpAbp.Abp.DbConnections.SqlServer.csproj" />
@@ -41,7 +44,9 @@
     <Project Path="src/SharpAbp.Abp.DotCommon/SharpAbp.Abp.DotCommon.csproj" />
     <Project Path="src/SharpAbp.Abp.EntityFrameworkCore.DM/SharpAbp.Abp.EntityFrameworkCore.DM.csproj" />
     <Project Path="src/SharpAbp.Abp.EntityFrameworkCore.GaussDB/SharpAbp.Abp.EntityFrameworkCore.GaussDB.csproj" />
+    <Project Path="src/SharpAbp.Abp.EntityFrameworkCore.Kingbase/SharpAbp.Abp.EntityFrameworkCore.Kingbase.csproj" />
     <Project Path="src/SharpAbp.Abp.EntityFrameworkCore.OceanBase/SharpAbp.Abp.EntityFrameworkCore.OceanBase.csproj" />
+    <Project Path="src/SharpAbp.Abp.EntityFrameworkCore.OpenGauss/SharpAbp.Abp.EntityFrameworkCore.OpenGauss.csproj" />
     <Project Path="src/SharpAbp.Abp.EntityFrameworkCore/SharpAbp.Abp.EntityFrameworkCore.csproj" />
     <Project Path="src/SharpAbp.Abp.EventBus.MassTransit.ActiveMQ/SharpAbp.Abp.EventBus.MassTransit.ActiveMQ.csproj" />
     <Project Path="src/SharpAbp.Abp.EventBus.MassTransit.Kafka/SharpAbp.Abp.EventBus.MassTransit.Kafka.csproj" />
