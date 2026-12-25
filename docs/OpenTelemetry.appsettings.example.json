@@ -1,7 +1,7 @@
 {
   "OpenTelemetry": {
+    "IsEnabled": true,
     "Resource": {
-      "IsEnabled": true,
       "ServiceName": "SharpAbp.SampleService",
       "ServiceNamespace": "SharpAbp.Samples",
       "ServiceVersion": "1.0.0",
@@ -10,17 +10,20 @@
     },
     "Tracing": {
       "IsEnabled": true,
-      "ExporterName": "Otlp",
-      "SourceNames": [ "SharpAbp.Ordering.Application", "SharpAbp.Ordering.Domain" ]
+      "SourceNames": [
+        "SharpAbp.Ordering.Application",
+        "SharpAbp.Ordering.Domain"
+      ]
     },
     "Metrics": {
       "IsEnabled": true,
-      "ExporterName": "PrometheusAspNetCore",
-      "MeterNames": [ "SharpAbp.Ordering", "SharpAbp.Inventory" ]
+      "MeterNames": [
+        "SharpAbp.Ordering",
+        "SharpAbp.Inventory"
+      ]
     },
     "Logging": {
       "IsEnabled": true,
-      "ExporterName": "Otlp",
       "ClearProviders": false,
       "IncludeFormattedMessage": true,
       "IncludeScopes": true,
@@ -30,29 +33,48 @@
   "OpenTelemetryExporters": {
     "Console": {
       "Name": "console",
+      "EnabledSignals": "None",
       "Targets": "Console"
     },
     "Otlp": {
       "Name": "otlp",
+      "EnabledSignals": "Tracing, Metrics, Logging",
       "Endpoint": "http://otel-collector:4318",
-      "Headers": "x-api-key=demo",
+      "Headers": "x-api-key=replace-with-your-api-key",
       "TimeoutMilliseconds": 10000,
       "Protocol": "HttpProtobuf",
       "Tracing": {
-        "Endpoint": "http://otel-collector:4318/v1/traces"
+        "Endpoint": "http://otel-collector:4318/v1/traces",
+        "Headers": "x-api-key=replace-with-your-api-key",
+        "TimeoutMilliseconds": 10000,
+        "Protocol": "HttpProtobuf"
       },
       "Metrics": {
-        "Endpoint": "http://otel-collector:4318/v1/metrics"
+        "Endpoint": "http://otel-collector:4318/v1/metrics",
+        "Headers": "x-api-key=replace-with-your-api-key",
+        "TimeoutMilliseconds": 10000,
+        "Protocol": "HttpProtobuf"
       },
       "Logging": {
-        "Endpoint": "http://otel-collector:4318/v1/logs"
+        "Endpoint": "http://otel-collector:4318/v1/logs",
+        "Headers": "x-api-key=replace-with-your-api-key",
+        "TimeoutMilliseconds": 10000,
+        "Protocol": "HttpProtobuf"
       }
     },
     "PrometheusAspNetCore": {
       "Name": "prometheus-aspnetcore",
+      "EnabledSignals": "Metrics",
       "ScrapeEndpointPath": "/metrics",
       "ScrapeResponseCacheDurationMilliseconds": 0,
       "UsePrometheusScrapingEndpoint": true
+    },
+    "PrometheusHttpListener": {
+      "Name": "prometheus-httplistener",
+      "EnabledSignals": "None",
+      "ScrapeEndpointPath": "/metrics",
+      "Host": "localhost",
+      "Port": 9464
     }
   }
 }

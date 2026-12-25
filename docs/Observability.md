@@ -2,8 +2,7 @@
 
 `SharpAbp.Abp.OpenTelemetry` integrates OpenTelemetry with ABP. The core module configures resources, traces, metrics, and logs; exporter modules add OTLP, Console, or Prometheus export.
 
-- `SharpAbp.Abp.OpenTelemetry.Abstractions`: option models, exporter names, and signal kinds.
-- `SharpAbp.Abp.OpenTelemetry`: option binding and OpenTelemetry registration.
+- `SharpAbp.Abp.OpenTelemetry`: option models, signal kinds, configuration binding, and OpenTelemetry registration.
 - `SharpAbp.Abp.OpenTelemetry.Exporter.Otlp`, `.Console`, `.Prometheus.AspNetCore`, `.Prometheus.HttpListener`: exporter modules.
 
 A complete configuration sample is available in [OpenTelemetry.appsettings.example.json](OpenTelemetry.appsettings.example.json).
@@ -12,7 +11,6 @@ A complete configuration sample is available in [OpenTelemetry.appsettings.examp
 
 ```bash
 dotnet add package SharpAbp.Abp.OpenTelemetry
-dotnet add package SharpAbp.Abp.OpenTelemetry.Abstractions
 
 # Exporters (add only the ones you use)
 dotnet add package SharpAbp.Abp.OpenTelemetry.Exporter.Otlp
@@ -32,38 +30,180 @@ public class OrderingModule : AbpModule
 }
 ```
 
-`AbpOpenTelemetryModule` registers OpenTelemetry only when `OpenTelemetry:Resource:IsEnabled` is `true` (or `AbpOpenTelemetryOptions.Resource.IsEnabled` is set in code). Exporter modules depend on the core module and register an exporter under its `OpenTelemetryExporterNames` value.
+`AbpOpenTelemetryModule` registers OpenTelemetry only when `OpenTelemetry:IsEnabled` is `true` (or `AbpOpenTelemetryOptions.IsEnabled` is set in code) and at least one signal is enabled. The switch defaults to `false`, so an application without an OpenTelemetry backend can keep the module dependency while disabling all registration through configuration.
+
+Exporter modules attach their native exporter directly to the shared OpenTelemetry builder. The exporter modules referenced by the application determine which exporters exist; each exporter's `EnabledSignals` value determines which signals it exports. Multiple exporters can be active for the same signal.
+
+## Quick start
+
+For an application that sends traces, metrics, and logs to an OpenTelemetry Collector over OTLP/HTTP, a minimal `appsettings.json` is:
+
+```json
+{
+  "OpenTelemetry": {
+    "IsEnabled": true,
+    "Resource": {
+      "ServiceName": "OrderService"
+    },
+    "Tracing": {
+      "IsEnabled": true,
+      "SourceNames": [ "SharpAbp.Ordering.Application" ]
+    },
+    "Metrics": {
+      "IsEnabled": true,
+      "MeterNames": [ "SharpAbp.Ordering" ]
+    },
+    "Logging": {
+      "IsEnabled": true,
+      "IncludeFormattedMessage": true
+    }
+  },
+  "OpenTelemetryExporters": {
+    "Otlp": {
+      "EnabledSignals": "Tracing, Metrics, Logging",
+      "Endpoint": "http://otel-collector:4318",
+      "Protocol": "HttpProtobuf"
+    }
+  }
+}
+```
+
+Set `OpenTelemetry:IsEnabled` to `false` to keep the module and its configuration in place while registering no providers, exporters, or Prometheus middleware. This is useful for environments without an OpenTelemetry backend.
 
 ## Configuration model
 
 Configuration is split into two sections:
 
-- `OpenTelemetry`: `Resource`, `Tracing`, `Metrics`, and `Logging`.
+- `OpenTelemetry`: `IsEnabled`, `Resource`, `Tracing`, `Metrics`, and `Logging`.
 - `OpenTelemetryExporters`: `Otlp`, `Console`, `PrometheusAspNetCore`, and `PrometheusHttpListener`.
+
+Both sections are bound directly to their option types. Code configuration in `PreConfigureServices` runs after the default configuration binding and can override individual values.
+
+## Complete appsettings.json reference
+
+The following reference lists every configuration key. It is available as a standalone file at [OpenTelemetry.appsettings.example.json](OpenTelemetry.appsettings.example.json).
+
+Console and Prometheus HTTP Listener are set to `"None"` in this reference to avoid unexpected console output or a second metrics listener after copying the file. Change `EnabledSignals` when those exporters are needed. Only configure exporters whose modules are referenced by the application.
+
+```json
+{
+  "OpenTelemetry": {
+    "IsEnabled": true,
+    "Resource": {
+      "ServiceName": "SharpAbp.SampleService",
+      "ServiceNamespace": "SharpAbp.Samples",
+      "ServiceVersion": "1.0.0",
+      "AutoGenerateServiceInstanceId": true,
+      "ServiceInstanceId": ""
+    },
+    "Tracing": {
+      "IsEnabled": true,
+      "SourceNames": [
+        "SharpAbp.Ordering.Application",
+        "SharpAbp.Ordering.Domain"
+      ]
+    },
+    "Metrics": {
+      "IsEnabled": true,
+      "MeterNames": [
+        "SharpAbp.Ordering",
+        "SharpAbp.Inventory"
+      ]
+    },
+    "Logging": {
+      "IsEnabled": true,
+      "ClearProviders": false,
+      "IncludeFormattedMessage": true,
+      "IncludeScopes": true,
+      "ParseStateValues": true
+    }
+  },
+  "OpenTelemetryExporters": {
+    "Console": {
+      "Name": "console",
+      "EnabledSignals": "None",
+      "Targets": "Console"
+    },
+    "Otlp": {
+      "Name": "otlp",
+      "EnabledSignals": "Tracing, Metrics, Logging",
+      "Endpoint": "http://otel-collector:4318",
+      "Headers": "x-api-key=replace-with-your-api-key",
+      "TimeoutMilliseconds": 10000,
+      "Protocol": "HttpProtobuf",
+      "Tracing": {
+        "Endpoint": "http://otel-collector:4318/v1/traces",
+        "Headers": "x-api-key=replace-with-your-api-key",
+        "TimeoutMilliseconds": 10000,
+        "Protocol": "HttpProtobuf"
+      },
+      "Metrics": {
+        "Endpoint": "http://otel-collector:4318/v1/metrics",
+        "Headers": "x-api-key=replace-with-your-api-key",
+        "TimeoutMilliseconds": 10000,
+        "Protocol": "HttpProtobuf"
+      },
+      "Logging": {
+        "Endpoint": "http://otel-collector:4318/v1/logs",
+        "Headers": "x-api-key=replace-with-your-api-key",
+        "TimeoutMilliseconds": 10000,
+        "Protocol": "HttpProtobuf"
+      }
+    },
+    "PrometheusAspNetCore": {
+      "Name": "prometheus-aspnetcore",
+      "EnabledSignals": "Metrics",
+      "ScrapeEndpointPath": "/metrics",
+      "ScrapeResponseCacheDurationMilliseconds": 0,
+      "UsePrometheusScrapingEndpoint": true
+    },
+    "PrometheusHttpListener": {
+      "Name": "prometheus-httplistener",
+      "EnabledSignals": "None",
+      "ScrapeEndpointPath": "/metrics",
+      "Host": "localhost",
+      "Port": 9464
+    }
+  }
+}
+```
+
+When both `Endpoint` and a per-signal endpoint are configured, the per-signal value wins. Per-signal endpoints are complete URLs and are not appended again. The shared `Endpoint` is a base address; HTTP/protobuf adds the signal path automatically. Headers can contain credentials, so prefer environment variables or a secret store over committing real values:
+
+```text
+OpenTelemetry__IsEnabled=true
+OpenTelemetryExporters__Otlp__Endpoint=http://otel-collector:4318
+OpenTelemetryExporters__Otlp__Protocol=HttpProtobuf
+OpenTelemetryExporters__Otlp__Headers=x-api-key=secret-value
+```
+
+### Global switch
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `IsEnabled` | `false` | Master switch. When `false`, no OpenTelemetry providers, exporters, or Prometheus middleware are registered. |
 
 ### Resource
 
 The `OpenTelemetry:Resource` section configures the OpenTelemetry resource:
 
-| Key | Description |
-| --- | --- |
-| `IsEnabled` | Enables OpenTelemetry registration. |
-| `ServiceName` | Logical service name. Falls back to the application name, then `SharpAbp`. |
-| `ServiceNamespace` | Optional service namespace. |
-| `ServiceVersion` | Optional service version. |
-| `AutoGenerateServiceInstanceId` | Generates a service instance ID when one is not supplied. |
-| `ServiceInstanceId` | Explicit service instance ID. |
+| Key | Default | Description |
+| --- | --- | --- |
+| `ServiceName` | Application name, then `SharpAbp` | Logical service name. |
+| `ServiceNamespace` | Empty | Optional service namespace. |
+| `ServiceVersion` | Empty | Optional service version. |
+| `AutoGenerateServiceInstanceId` | `false` | Generates a service instance ID when one is not supplied. |
+| `ServiceInstanceId` | Empty | Explicit service instance ID. Empty or whitespace is treated as not supplied, so it can be auto-generated when `AutoGenerateServiceInstanceId` is `true`. |
 
 ### Tracing and metrics
 
 The `OpenTelemetry:Tracing` and `OpenTelemetry:Metrics` sections control signal registration:
 
-| Key | Description |
-| --- | --- |
-| `IsEnabled` | Enables traces or metrics. |
-| `ExporterName` | Registered exporter name for the signal, for example `Otlp`, `Console`, `PrometheusAspNetCore`, or `PrometheusHttpListener`. |
-| `SourceNames` | `ActivitySource` names to collect (tracing only). Defaults to `Resource.ServiceName` when empty. |
-| `MeterNames` | `Meter` names to collect (metrics only). Defaults to `Resource.ServiceName` when empty. |
+| Key | Default | Description |
+| --- | --- | --- |
+| `IsEnabled` | `false` | Enables traces or metrics. |
+| `SourceNames` | Empty | `ActivitySource` names to collect (tracing only). Uses `Resource.ServiceName` when empty. |
+| `MeterNames` | Empty | `Meter` names to collect (metrics only). Uses `Resource.ServiceName` when empty. |
 
 `SourceNames` must match the `ActivitySource` names used by your code, not the service name unless they are the same. Likewise, `MeterNames` must match the `Meter` names in your code.
 
@@ -71,48 +211,49 @@ The `OpenTelemetry:Tracing` and `OpenTelemetry:Metrics` sections control signal 
 
 The `OpenTelemetry:Logging` section configures OpenTelemetry logging:
 
-| Key | Description |
-| --- | --- |
-| `IsEnabled` | Enables OpenTelemetry logging. |
-| `ExporterName` | Registered exporter name. |
-| `ClearProviders` | Clears existing logging providers before adding OpenTelemetry. |
-| `IncludeFormattedMessage` | Includes the formatted log message. |
-| `IncludeScopes` | Includes log scopes. |
-| `ParseStateValues` | Parses structured state values. |
+| Key | Default | Description |
+| --- | --- | --- |
+| `IsEnabled` | `false` | Enables OpenTelemetry logging. |
+| `ClearProviders` | `false` | Clears existing logging providers before adding OpenTelemetry. Only applies when logging is enabled. |
+| `IncludeFormattedMessage` | `false` | Includes the formatted log message. |
+| `IncludeScopes` | `false` | Includes log scopes. |
+| `ParseStateValues` | `false` | Parses structured state values. |
 
 ### Exporters
 
+Every exporter supports `EnabledSignals`, an `OpenTelemetrySignalKinds` flags value. It defaults to `All` for Console and OTLP, and to `Metrics` for the Prometheus exporters. In configuration use `None`, `Tracing`, `Metrics`, `Logging`, `All`, or a comma-separated combination such as `"Tracing, Logging"`.
+
 `OpenTelemetryExporters:Otlp` configures the OTLP exporter:
 
-| Key | Description |
-| --- | --- |
-| `Name` | Optional exporter name passed to the OpenTelemetry OTLP exporter. |
-| `Endpoint` | OTLP endpoint, for example `http://otel-collector:4318`. |
-| `Headers` | Optional exporter headers. |
-| `TimeoutMilliseconds` | Export timeout. Defaults to `10000`. |
-| `Protocol` | OTLP protocol. Defaults to `HttpProtobuf`. |
-| `Tracing`, `Metrics`, `Logging` | Optional per-signal `Endpoint`, `Headers`, `TimeoutMilliseconds`, and `Protocol` overrides. |
+| Key | Default | Description |
+| --- | --- | --- |
+| `Name` | Empty | Optional exporter name passed to the OpenTelemetry OTLP exporter for tracing, metrics, and logging. |
+| `EnabledSignals` | `All` | Signals exported by OTLP. |
+| `Endpoint` | SDK/environment default | Shared OTLP base endpoint, for example `http://otel-collector:4318`. HTTP/protobuf signal paths are appended. |
+| `Headers` | Empty | Optional exporter headers. |
+| `TimeoutMilliseconds` | SDK/environment default | Optional export timeout. When omitted, the SDK default or OpenTelemetry environment configuration applies. |
+| `Protocol` | SDK/environment default | Optional OTLP protocol. When omitted, the SDK default or OpenTelemetry environment configuration applies. Set `HttpProtobuf` explicitly when using an HTTP base endpoint. |
+| `Tracing`, `Metrics`, `Logging` | Empty overrides | Optional per-signal overrides with keys `Endpoint`, `Headers`, `TimeoutMilliseconds`, and `Protocol`. A per-signal `Endpoint` is a complete endpoint and is used as-is. |
 
-An OpenTelemetry Collector is not a separate exporter type: point the OTLP endpoint at the collector or at a backend. Per-signal endpoints can be used when the collector receives traces, metrics, and logs on separate paths:
+Explicit values set through this options class or `ConfigureExporterOptions` override the corresponding environment or SDK defaults. Values left unset keep the standard generic OpenTelemetry environment variables (`OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_PROTOCOL`, `OTEL_EXPORTER_OTLP_TIMEOUT`, and `OTEL_EXPORTER_OTLP_HEADERS`) and SDK defaults. The signal-specific `OTEL_EXPORTER_OTLP_TRACES_*`, `OTEL_EXPORTER_OTLP_METRICS_*`, and `OTEL_EXPORTER_OTLP_LOGS_*` variables are not applied by the exporter overloads used here; configure per-signal options in JSON or code instead. Additional exporter settings can be configured in code through `ConfigureExporterOptions` or `ConfigureTracing` / `ConfigureMetrics` / `ConfigureLogging`; those delegates are not bound from JSON.
+
+An OpenTelemetry Collector is not a separate exporter type: point the OTLP endpoint at the collector or at a backend. Per-signal endpoints can be used when the collector receives traces, metrics, and logs on separate paths. When using the shared `Endpoint` with HTTP/protobuf, the exporter appends `/v1/traces`, `/v1/metrics`, or `/v1/logs`; the per-signal paths below are already complete and override the shared endpoint:
 
 ```json
 {
   "OpenTelemetry": {
+    "IsEnabled": true,
     "Resource": {
-      "IsEnabled": true,
       "ServiceName": "MyApplication"
     },
     "Tracing": {
-      "IsEnabled": true,
-      "ExporterName": "Otlp"
+      "IsEnabled": true
     },
     "Metrics": {
-      "IsEnabled": true,
-      "ExporterName": "Otlp"
+      "IsEnabled": true
     },
     "Logging": {
       "IsEnabled": true,
-      "ExporterName": "Otlp",
       "IncludeFormattedMessage": true,
       "IncludeScopes": true,
       "ParseStateValues": true
@@ -120,6 +261,7 @@ An OpenTelemetry Collector is not a separate exporter type: point the OTLP endpo
   },
   "OpenTelemetryExporters": {
     "Otlp": {
+      "EnabledSignals": "Tracing, Metrics, Logging",
       "Endpoint": "http://otel-collector:4318",
       "Protocol": "HttpProtobuf",
       "TimeoutMilliseconds": 10000,
@@ -137,34 +279,41 @@ An OpenTelemetry Collector is not a separate exporter type: point the OTLP endpo
 }
 ```
 
-`OpenTelemetryExporters:Console` supports `Name` and `Targets` (`ConsoleExporterOutputTargets`).
+`OpenTelemetryExporters:Console` writes telemetry to the process console or debug output:
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `Name` | Empty | Optional exporter name for tracing and metrics. The logging SDK overload uses the default name. |
+| `EnabledSignals` | `All` | Signals exported to console output. |
+| `Targets` | `Console` | Output target: `Console`, `Debug`, or a comma-separated combination. Use `EnabledSignals: "None"` to disable the console exporter. |
 
 `OpenTelemetryExporters:PrometheusAspNetCore` exposes metrics through ASP.NET Core middleware:
 
 | Key | Description |
 | --- | --- |
 | `Name` | Optional exporter name. |
+| `EnabledSignals` | Signals exported by the Prometheus middleware exporter. Defaults to `Metrics`. |
 | `ScrapeEndpointPath` | Scrape path. Defaults to `/metrics`. |
 | `ScrapeResponseCacheDurationMilliseconds` | Response cache duration. Defaults to `0`. |
 | `UsePrometheusScrapingEndpoint` | Registers the default scraping endpoint middleware. Defaults to `true`. |
 
-The endpoint is registered only when `Metrics.IsEnabled` is `true` and `Metrics.ExporterName` is `PrometheusAspNetCore`. When `PrometheusScrapingEndpointConfigure` is supplied in code, it replaces the default endpoint registration:
+The endpoint is registered only when `OpenTelemetry:IsEnabled` and `Metrics.IsEnabled` are `true`, and `EnabledSignals` includes `Metrics`. When `PrometheusScrapingEndpointConfigure` is supplied in code, it replaces the default endpoint registration:
 
 ```json
 {
   "OpenTelemetry": {
+    "IsEnabled": true,
     "Resource": {
-      "IsEnabled": true,
       "ServiceName": "MyApplication"
     },
     "Metrics": {
-      "IsEnabled": true,
-      "ExporterName": "PrometheusAspNetCore"
+      "IsEnabled": true
     }
   },
   "OpenTelemetryExporters": {
     "PrometheusAspNetCore": {
       "Name": "prometheus-aspnetcore",
+      "EnabledSignals": "Metrics",
       "ScrapeEndpointPath": "/metrics",
       "ScrapeResponseCacheDurationMilliseconds": 0,
       "UsePrometheusScrapingEndpoint": true
@@ -178,6 +327,7 @@ The endpoint is registered only when `Metrics.IsEnabled` is `true` and `Metrics.
 | Key | Description |
 | --- | --- |
 | `Name` | Optional exporter name. |
+| `EnabledSignals` | Signals exported by the Prometheus HTTP listener. Defaults to `Metrics`. |
 | `ScrapeEndpointPath` | Scrape path. Defaults to `/metrics`. |
 | `Host` | Listener host. Defaults to `localhost`; must be non-empty. |
 | `Port` | Listener port. Defaults to `9464`; must be between `1` and `65535`. |
@@ -185,18 +335,18 @@ The endpoint is registered only when `Metrics.IsEnabled` is `true` and `Metrics.
 ```json
 {
   "OpenTelemetry": {
+    "IsEnabled": true,
     "Resource": {
-      "IsEnabled": true,
       "ServiceName": "MyApplication"
     },
     "Metrics": {
-      "IsEnabled": true,
-      "ExporterName": "PrometheusHttpListener"
+      "IsEnabled": true
     }
   },
   "OpenTelemetryExporters": {
     "PrometheusHttpListener": {
       "Name": "prometheus-httplistener",
+      "EnabledSignals": "Metrics",
       "ScrapeEndpointPath": "/metrics",
       "Host": "localhost",
       "Port": 9464
@@ -207,6 +357,37 @@ The endpoint is registered only when `Metrics.IsEnabled` is `true` and `Metrics.
 
 Use `PrometheusAspNetCore` for ASP.NET Core applications and `PrometheusHttpListener` for standalone processes. Enable only the metrics exporters your process actually needs.
 
+### Migrating from exporter-name selection
+
+- Move `OpenTelemetry:Resource:IsEnabled` to `OpenTelemetry:IsEnabled` (or `AbpOpenTelemetryOptions.IsEnabled` in code).
+- Configure resource properties only through `AbpOpenTelemetryOptions.Resource`; the standalone resource pre-configuration channel, including `AbpOpenTelemetryResourceOptions.PreConfigure`, has been removed.
+- Remove `OpenTelemetry:Tracing`, `Metrics`, and `Logging` `ExporterName` values. Exporters are now active based on the exporter modules referenced by the application and their `EnabledSignals` configuration.
+- Replace `UseExporter` / `UseOtlpExporter`, `OpenTelemetryExporterNames`, and the exporter dictionaries with exporter module dependencies and `EnabledSignals`.
+- For custom exporters or processors, register them directly on the OpenTelemetry builder, or use `Tracing.BuilderConfigures`, `Metrics.BuilderConfigures`, or `Logging.BuilderConfigures`.
+- The former `SharpAbp.Abp.OpenTelemetry.Abstractions` package is merged into `SharpAbp.Abp.OpenTelemetry`. Remove the separate package reference; namespaces and type names are unchanged.
+
+## Configuration precedence and disabling
+
+Configuration is applied in this order:
+
+1. Option defaults.
+2. `appsettings.json` and the host's other `IConfiguration` sources, bound automatically to `OpenTelemetry` and `OpenTelemetryExporters:*`.
+3. Code in `PreConfigureServices` using `PreConfigure<T>`, which overrides individual bound values.
+4. Code-only callbacks such as `ConfigureBuilder`, `BuilderConfigures`, `SamplerConfigure`, `ViewConfigures`, and exporter `Configure*` delegates.
+
+Provider registration, exporter selection, and exporter settings are captured at startup from the defaults, configuration binding, and `PreConfigure<T>` actions. `Configure<T>` callbacks registered in `ConfigureServices` are deferred to Microsoft Options resolution and do not change what was registered at startup; use `PreConfigureServices` with `PreConfigure<T>` for startup switches and exporter settings.
+
+The effective conditions are:
+
+- `OpenTelemetry:IsEnabled` must be `true`. Setting it to `false` leaves all providers and Prometheus middleware unregistered while keeping module dependencies and configuration intact.
+- The corresponding core signal (`Tracing`, `Metrics`, or `Logging`) must have `IsEnabled = true`.
+- The exporter module must be referenced by the application or one of its modules.
+- The exporter's `EnabledSignals` must include that signal.
+
+Exporter modules are additive. For example, OTLP and Console can both export traces, and OTLP and Prometheus can both export metrics. Use `EnabledSignals = "None"` to disable one exporter temporarily, or remove its module dependency when the package is not needed. An exporter module is not activated merely because its configuration section exists.
+
+`OpenTelemetry:Logging:ClearProviders` removes other `ILoggerProvider` registrations. Only enable it when OpenTelemetry should replace the other logging providers; leaving it `false` keeps console, Serilog, or other host providers alongside OpenTelemetry.
+
 ## Code configuration
 
 Configure options in `PreConfigureServices` with `PreConfigure<AbpOpenTelemetryOptions>`:
@@ -216,13 +397,13 @@ public override void PreConfigureServices(ServiceConfigurationContext context)
 {
     PreConfigure<AbpOpenTelemetryOptions>(options =>
     {
+        options.IsEnabled = true;
         options.Resource.ServiceName = "OrderService";
         options.Resource.ServiceVersion = "1.0.0";
 
         options.EnableTracing("SharpAbp.Ordering.Application", "SharpAbp.Ordering.Domain");
         options.EnableMetrics("SharpAbp.Ordering", "SharpAbp.Inventory");
 
-        options.UseOtlpExporter();
         options.ConfigureLogging(
             includeFormattedMessage: true,
             includeScopes: true,
@@ -231,13 +412,39 @@ public override void PreConfigureServices(ServiceConfigurationContext context)
 }
 ```
 
-`UseOtlpExporter()` selects OTLP for tracing, metrics, and logging. Use `UseOtlpExporter(OpenTelemetrySignalKinds.Tracing)` or `UseExporter(name, signalKinds)` to select specific signals. Individual entries can be appended instead of replaced:
+The core code-only members used to compose OpenTelemetry are:
+
+| Member | Purpose |
+| --- | --- |
+| `IsEnabled` | Master switch. Use `false` to disable all registration without removing modules. |
+| `EnableTracing(...)`, `AddSource(...)` | Enable tracing and add `ActivitySource` names. |
+| `EnableMetrics(...)`, `AddMeter(...)` | Enable metrics and add `Meter` names. |
+| `EnableLogging(...)`, `ConfigureLogging(...)` | Enable logging and set `ClearProviders`, formatted message, scope, and state-value options. |
+| `AddTracingInstrumentation(...)`, `AddMetricsInstrumentation(...)` | Register OpenTelemetry instrumentation callbacks. |
+| `ConfigureBuilder(...)`, `PostConfigureBuilder(...)` | Run low-level `IOpenTelemetryBuilder` configuration before or after signal setup. |
+| `Tracing.SamplerConfigure` | Select the OTel sampler. Defaults to `AlwaysOnSampler`; set a sampling policy explicitly for production. |
+| `Tracing.BuilderConfigures`, `Metrics.BuilderConfigures`, `Logging.BuilderConfigures` | Add processors, readers, views, or other provider-specific configuration. |
+| `Metrics.ViewConfigures`, `Metrics.ExemplarFilterConfigure` | Configure metric views and exemplar filtering. |
+
+Exporter selection is controlled by the exporter modules referenced by the application and each module's `EnabledSignals` option. For example, with both the OTLP and Prometheus.AspNetCore modules referenced, send traces and logs to OTLP and metrics to Prometheus:
 
 ```csharp
 public override void PreConfigureServices(ServiceConfigurationContext context)
 {
+    PreConfigure<AbpOpenTelemetryExporterOtlpOptions>(options =>
+    {
+        options.EnabledSignals = OpenTelemetrySignalKinds.Tracing | OpenTelemetrySignalKinds.Logging;
+    });
+
+    PreConfigure<AbpOpenTelemetryExporterPrometheusAspNetCoreOptions>(options =>
+    {
+        options.ScrapeEndpointPath = "/internal-metrics";
+        options.EnabledSignals = OpenTelemetrySignalKinds.Metrics;
+    });
+
     PreConfigure<AbpOpenTelemetryOptions>(options =>
     {
+        options.IsEnabled = true;
         options.Resource.ServiceName = "OrderService";
 
         options.EnableTracing();
@@ -247,13 +454,19 @@ public override void PreConfigureServices(ServiceConfigurationContext context)
         options.AddSource("SharpAbp.Ordering.Domain");
         options.AddMeter("SharpAbp.Ordering");
         options.AddMeter("SharpAbp.Inventory");
-
-        options.Tracing.ExporterName = OpenTelemetryExporterNames.Otlp;
-        options.Metrics.ExporterName = OpenTelemetryExporterNames.PrometheusAspNetCore;
-        options.Logging.ExporterName = OpenTelemetryExporterNames.Otlp;
     });
 }
 ```
+
+Exporter options also expose code-only delegates:
+
+- OTLP: `ConfigureExporterOptions` (also set through `Configure(...)`), `Tracing.ConfigureExporterOptions`, `Metrics.ConfigureExporterOptions`, and `Logging.ConfigureExporterOptions` through `ConfigureTracing` / `ConfigureMetrics` / `ConfigureLogging`.
+- Prometheus.AspNetCore: `PrometheusScrapingEndpointConfigure` replaces the default middleware registration.
+- Custom exporters or processors: register them with native `context.Services.AddOpenTelemetry().WithTracing/WithMetrics/WithLogging`, or append to the matching `BuilderConfigures` list.
+
+Delegate members cannot be represented in JSON and therefore have no `appsettings.json` keys.
+
+To disable telemetry while keeping the module dependencies, set `OpenTelemetry:IsEnabled` to `false` (or `options.IsEnabled = false`). All metrics, tracing, and logging registration is skipped.
 
 Additional instrumentation is registered through the builder hooks:
 
@@ -382,3 +595,18 @@ Use metrics for aggregate trends such as success/failure counts, request duratio
 - `Resource.ServiceName`: service-level name, for example `OrderService`.
 - `ActivitySource` / `Meter`: module-level names, for example `SharpAbp.Ordering.Application` and `SharpAbp.Ordering`.
 - Keep trace tag and metric names consistent across modules; use stable English names and control label cardinality.
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| No telemetry at all | `OpenTelemetry:IsEnabled` is `true`, at least one signal is enabled, and the exporter module is in the module dependency chain. |
+| Code configuration has no effect on registration | Startup switches and exporter settings must be set in `PreConfigureServices` with `PreConfigure<T>`. `Configure<T>` actions in `ConfigureServices` do not change provider registration. |
+| Configuration section seems ignored | The matching exporter module is referenced. A section alone does not activate an exporter. |
+| Custom spans are missing | The `ActivitySource` name is in `Tracing:SourceNames`, or it equals `Resource.ServiceName` when the list is empty. |
+| Custom metrics are missing | The `Meter` name is in `Metrics:MeterNames`, or it equals `Resource.ServiceName` when the list is empty. |
+| OTLP collector returns 404 | For `HttpProtobuf`, `Protocol` is explicit and the endpoint includes the correct path. A shared base `Endpoint` gets `/v1/traces`, `/v1/metrics`, or `/v1/logs` appended; per-signal endpoints are used verbatim. |
+| Prometheus endpoint is missing | The Prometheus module is referenced, `Metrics:IsEnabled` is `true`, `EnabledSignals` includes `Metrics`, and `UsePrometheusScrapingEndpoint` is `true` unless a custom callback is supplied. |
+| Logs are missing | `Logging:IsEnabled` is `true`, a logging-capable exporter includes `Logging`, and `ClearProviders` did not remove the only intended provider. |
+| Telemetry is duplicated | Multiple exporter modules are active for the same signal. Set `EnabledSignals` to `"None"` on the unwanted exporter or remove its module dependency. |
+| Configuration changes do not apply at runtime | OpenTelemetry provider and exporter registration is startup configuration; restart the process after changing `IsEnabled`, signal switches, `EnabledSignals`, or exporter endpoints. |

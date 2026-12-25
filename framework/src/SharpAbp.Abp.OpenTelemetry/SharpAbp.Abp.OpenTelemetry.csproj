@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
 	<Import Project="..\..\..\common.props" />
 	<Import Project="..\..\..\configureawait.props" />
@@ -18,11 +18,9 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<PackageReference Include="OpenTelemetry" />
 		<PackageReference Include="OpenTelemetry.Extensions.Hosting" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<ProjectReference Include="..\SharpAbp.Abp.OpenTelemetry.Abstractions\SharpAbp.Abp.OpenTelemetry.Abstractions.csproj" />
+		<PackageReference Include="Volo.Abp" />
 	</ItemGroup>
 
 </Project>

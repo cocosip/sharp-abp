@@ -35,44 +35,61 @@ namespace SharpAbp.Abp.OpenTelemetry.Exporter.Otlp
 
         public override Task ConfigureServicesAsync(ServiceConfigurationContext context)
         {
-            var otlpOptions = context.Services.ExecutePreConfiguredActions<AbpOpenTelemetryExporterOtlpOptions>();
-
-            PreConfigure<AbpOpenTelemetryOptions>(options =>
+            var preConfigureActions = context.Services.GetPreConfigureActions<AbpOpenTelemetryExporterOtlpOptions>();
+            Configure<AbpOpenTelemetryExporterOtlpOptions>(options =>
             {
-                RegisterExporter(options, OpenTelemetryExporterNames.Otlp, otlpOptions);
+                foreach (var preConfigureAction in preConfigureActions)
+                {
+                    preConfigureAction(options);
+                }
             });
 
+            var exporterOptions = preConfigureActions.Configure();
+            var openTelemetryOptions = context.Services.ExecutePreConfiguredActions<AbpOpenTelemetryOptions>();
+            if (!openTelemetryOptions.IsEnabled)
+            {
+                return Task.CompletedTask;
+            }
+
+            if (openTelemetryOptions.Tracing.IsEnabled &&
+                exporterOptions.EnabledSignals.HasFlag(OpenTelemetrySignalKinds.Tracing))
+            {
+                context.Services.AddOpenTelemetry().WithTracing(builder =>
+                {
+                    builder.AddOtlpExporter(exporterOptions.Name, otlpOptions =>
+                    {
+                        exporterOptions.ApplyTo(otlpOptions, exporterOptions.Tracing, "/v1/traces");
+                    });
+                });
+            }
+
+            if (openTelemetryOptions.Metrics.IsEnabled &&
+                exporterOptions.EnabledSignals.HasFlag(OpenTelemetrySignalKinds.Metrics))
+            {
+                context.Services.AddOpenTelemetry().WithMetrics(builder =>
+                {
+                    builder.AddOtlpExporter(exporterOptions.Name, otlpOptions =>
+                    {
+                        exporterOptions.ApplyTo(otlpOptions, exporterOptions.Metrics, "/v1/metrics");
+                    });
+                });
+            }
+
+            if (openTelemetryOptions.Logging.IsEnabled &&
+                exporterOptions.EnabledSignals.HasFlag(OpenTelemetrySignalKinds.Logging))
+            {
+                context.Services.AddOpenTelemetry().WithLogging(
+                    configureBuilder: null,
+                    configureOptions: options =>
+                    {
+                        options.AddOtlpExporter(exporterOptions.Name, (otlpOptions, _) =>
+                        {
+                            exporterOptions.ApplyTo(otlpOptions, exporterOptions.Logging, "/v1/logs");
+                        });
+                    });
+            }
+
             return Task.CompletedTask;
-        }
-
-        private static void RegisterExporter(
-            AbpOpenTelemetryOptions options,
-            string exporterName,
-            AbpOpenTelemetryExporterOtlpOptions exporterOptions)
-        {
-            options.TracingExporters[exporterName] = builder =>
-            {
-                builder.AddOtlpExporter(exporterOptions.Name, otlpOptions =>
-                {
-                    exporterOptions.ApplyTo(otlpOptions, exporterOptions.Tracing);
-                });
-            };
-
-            options.MetricsExporters[exporterName] = builder =>
-            {
-                builder.AddOtlpExporter(exporterOptions.Name, otlpOptions =>
-                {
-                    exporterOptions.ApplyTo(otlpOptions, exporterOptions.Metrics);
-                });
-            };
-
-            options.LoggingExporters[exporterName] = builder =>
-            {
-                builder.AddOtlpExporter((otlpOptions, _) =>
-                {
-                    exporterOptions.ApplyTo(otlpOptions, exporterOptions.Logging);
-                });
-            };
         }
     }
 }

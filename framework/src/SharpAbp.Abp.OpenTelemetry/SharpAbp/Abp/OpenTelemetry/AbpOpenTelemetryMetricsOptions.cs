@@ -10,11 +10,7 @@ namespace SharpAbp.Abp.OpenTelemetry
 
         public List<string> MeterNames { get; set; }
 
-        public string? ExporterName { get; set; }
-
         public Action<MeterProviderBuilder>? ExemplarFilterConfigure { get; set; }
-
-        public Action<MeterProviderBuilder>? ExporterConfigure { get; set; }
 
         public List<Action<MeterProviderBuilder>> InstrumentationConfigures { get; set; }
 

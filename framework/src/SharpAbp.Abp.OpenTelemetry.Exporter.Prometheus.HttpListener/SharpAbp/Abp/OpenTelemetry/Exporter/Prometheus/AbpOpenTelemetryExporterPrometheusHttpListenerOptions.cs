@@ -1,10 +1,12 @@
-﻿using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration;
 
 namespace SharpAbp.Abp.OpenTelemetry.Exporter.Prometheus
 {
     public class AbpOpenTelemetryExporterPrometheusHttpListenerOptions
     {
         public string? Name { get; set; }
+
+        public OpenTelemetrySignalKinds EnabledSignals { get; set; } = OpenTelemetrySignalKinds.Metrics;
 
         public string? ScrapeEndpointPath { get; set; } = "/metrics";
 
@@ -14,17 +16,7 @@ namespace SharpAbp.Abp.OpenTelemetry.Exporter.Prometheus
 
         public AbpOpenTelemetryExporterPrometheusHttpListenerOptions PreConfigure(IConfiguration configuration)
         {
-            var openTelemetryExporterPrometheusHttpListenerOptions = configuration
-                .GetSection("OpenTelemetryExporters:PrometheusHttpListener")
-                .Get<AbpOpenTelemetryExporterPrometheusHttpListenerOptions>();
-
-            if (openTelemetryExporterPrometheusHttpListenerOptions != null)
-            {
-                Name = openTelemetryExporterPrometheusHttpListenerOptions.Name;
-                ScrapeEndpointPath = openTelemetryExporterPrometheusHttpListenerOptions.ScrapeEndpointPath;
-                Host = openTelemetryExporterPrometheusHttpListenerOptions.Host;
-                Port = openTelemetryExporterPrometheusHttpListenerOptions.Port;
-            }
+            configuration.GetSection("OpenTelemetryExporters:PrometheusHttpListener").Bind(this);
 
             return this;
         }

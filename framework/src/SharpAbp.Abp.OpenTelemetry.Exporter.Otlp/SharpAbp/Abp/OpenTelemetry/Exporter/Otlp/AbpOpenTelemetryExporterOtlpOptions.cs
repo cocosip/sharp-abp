@@ -6,15 +6,38 @@ namespace SharpAbp.Abp.OpenTelemetry.Exporter.Otlp
 {
     public class AbpOpenTelemetryExporterOtlpOptions
     {
+        private int _timeoutMilliseconds = 10000;
+        private bool _timeoutMillisecondsConfigured;
+        private OtlpExportProtocol _protocol = OtlpExportProtocol.HttpProtobuf;
+        private bool _protocolConfigured;
+
         public string? Name { get; set; }
+
+        public OpenTelemetrySignalKinds EnabledSignals { get; set; } = OpenTelemetrySignalKinds.All;
 
         public string? Endpoint { get; set; }
 
         public string? Headers { get; set; }
 
-        public int TimeoutMilliseconds { get; set; } = 10000;
+        public int TimeoutMilliseconds
+        {
+            get => _timeoutMilliseconds;
+            set
+            {
+                _timeoutMilliseconds = value;
+                _timeoutMillisecondsConfigured = true;
+            }
+        }
 
-        public OtlpExportProtocol Protocol { get; set; } = OtlpExportProtocol.HttpProtobuf;
+        public OtlpExportProtocol Protocol
+        {
+            get => _protocol;
+            set
+            {
+                _protocol = value;
+                _protocolConfigured = true;
+            }
+        }
 
         public Action<OtlpExporterOptions>? ConfigureExporterOptions { get; set; }
 
@@ -33,21 +56,7 @@ namespace SharpAbp.Abp.OpenTelemetry.Exporter.Otlp
 
         public AbpOpenTelemetryExporterOtlpOptions PreConfigure(IConfiguration configuration)
         {
-            var options = configuration
-                .GetSection("OpenTelemetryExporters:Otlp")
-                .Get<AbpOpenTelemetryExporterOtlpOptions>();
-
-            if (options != null)
-            {
-                Name = options.Name;
-                Endpoint = options.Endpoint;
-                Headers = options.Headers;
-                TimeoutMilliseconds = options.TimeoutMilliseconds;
-                Protocol = options.Protocol;
-                Tracing = options.Tracing ?? new AbpOpenTelemetryOtlpSignalOptions();
-                Metrics = options.Metrics ?? new AbpOpenTelemetryOtlpSignalOptions();
-                Logging = options.Logging ?? new AbpOpenTelemetryOtlpSignalOptions();
-            }
+            configuration.GetSection("OpenTelemetryExporters:Otlp").Bind(this);
 
             return this;
         }
@@ -76,11 +85,16 @@ namespace SharpAbp.Abp.OpenTelemetry.Exporter.Otlp
             return this;
         }
 
-        internal void ApplyTo(OtlpExporterOptions exporterOptions, AbpOpenTelemetryOtlpSignalOptions? signalOptions)
+        internal void ApplyTo(
+            OtlpExporterOptions exporterOptions,
+            AbpOpenTelemetryOtlpSignalOptions? signalOptions,
+            string signalPath)
         {
+            Uri? sharedEndpoint = null;
             if (!string.IsNullOrWhiteSpace(Endpoint))
             {
-                exporterOptions.Endpoint = new Uri(Endpoint);
+                sharedEndpoint = new Uri(Endpoint);
+                exporterOptions.Endpoint = sharedEndpoint;
             }
 
             if (!string.IsNullOrWhiteSpace(Headers))
@@ -88,11 +102,43 @@ namespace SharpAbp.Abp.OpenTelemetry.Exporter.Otlp
                 exporterOptions.Headers = Headers;
             }
 
-            exporterOptions.TimeoutMilliseconds = TimeoutMilliseconds;
-            exporterOptions.Protocol = Protocol;
+            if (_timeoutMillisecondsConfigured)
+            {
+                exporterOptions.TimeoutMilliseconds = TimeoutMilliseconds;
+            }
+
+            if (_protocolConfigured)
+            {
+                exporterOptions.Protocol = Protocol;
+            }
 
             ConfigureExporterOptions?.Invoke(exporterOptions);
             signalOptions?.ApplyTo(exporterOptions);
+
+            if (sharedEndpoint != null &&
+                exporterOptions.Protocol == OtlpExportProtocol.HttpProtobuf &&
+                ReferenceEquals(exporterOptions.Endpoint, sharedEndpoint))
+            {
+                exporterOptions.Endpoint = AppendSignalPath(sharedEndpoint, signalPath);
+            }
+        }
+
+        private static Uri AppendSignalPath(Uri endpoint, string signalPath)
+        {
+            var path = "/" + signalPath.Trim('/');
+            var existingPath = endpoint.AbsolutePath.TrimEnd('/');
+
+            if (existingPath.EndsWith(path, StringComparison.OrdinalIgnoreCase))
+            {
+                return endpoint;
+            }
+
+            var builder = new UriBuilder(endpoint)
+            {
+                Path = existingPath + path
+            };
+
+            return builder.Uri;
         }
     }
 }

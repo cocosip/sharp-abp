@@ -12,6 +12,7 @@ namespace SharpAbp.Abp.OpenTelemetry.Exporter.Prometheus
             var configuration = BuildConfiguration(new Dictionary<string, string?>
             {
                 ["OpenTelemetryExporters:PrometheusHttpListener:Name"] = "prometheus-httplistener",
+                ["OpenTelemetryExporters:PrometheusHttpListener:EnabledSignals"] = "Metrics",
                 ["OpenTelemetryExporters:PrometheusHttpListener:ScrapeEndpointPath"] = "/metrics",
                 ["OpenTelemetryExporters:PrometheusHttpListener:Host"] = "metrics.example.test",
                 ["OpenTelemetryExporters:PrometheusHttpListener:Port"] = "9465"
@@ -20,6 +21,7 @@ namespace SharpAbp.Abp.OpenTelemetry.Exporter.Prometheus
             var options = new AbpOpenTelemetryExporterPrometheusHttpListenerOptions().PreConfigure(configuration);
 
             Assert.Equal("prometheus-httplistener", options.Name);
+            Assert.Equal(OpenTelemetrySignalKinds.Metrics, options.EnabledSignals);
             Assert.Equal("/metrics", options.ScrapeEndpointPath);
             Assert.Equal("metrics.example.test", options.Host);
             Assert.Equal(9465, options.Port);

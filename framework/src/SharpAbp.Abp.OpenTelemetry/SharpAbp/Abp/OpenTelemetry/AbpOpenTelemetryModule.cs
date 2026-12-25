@@ -4,7 +4,6 @@ using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Volo.Abp.Modularity;
@@ -12,7 +11,6 @@ using Volo.Abp.Threading;
 
 namespace SharpAbp.Abp.OpenTelemetry
 {
-    [DependsOn(typeof(AbpOpenTelemetryAbstractionsModule))]
     public class AbpOpenTelemetryModule : AbpModule
     {
         public override void PreConfigureServices(ServiceConfigurationContext context)
@@ -24,11 +22,6 @@ namespace SharpAbp.Abp.OpenTelemetry
         {
             var configuration = context.Services.GetConfiguration();
 
-            PreConfigure<AbpOpenTelemetryResourceOptions>(options =>
-            {
-                options.PreConfigure(configuration);
-            });
-
             PreConfigure<AbpOpenTelemetryOptions>(options =>
             {
                 options.PreConfigure(configuration);
@@ -36,13 +29,6 @@ namespace SharpAbp.Abp.OpenTelemetry
                 options.Tracing.SamplerConfigure = builder =>
                 {
                     builder.SetSampler(new AlwaysOnSampler());
-                };
-
-                options.Metrics.ExemplarFilterConfigure = builder =>
-                {
-#if EXPOSE_EXPERIMENTAL_FEATURES
-                    builder.SetExemplarFilter();
-#endif
                 };
             });
 
@@ -56,55 +42,6 @@ namespace SharpAbp.Abp.OpenTelemetry
 
         public override Task ConfigureServicesAsync(ServiceConfigurationContext context)
         {
-            return Task.CompletedTask;
-        }
-
-        public override void PostConfigureServices(ServiceConfigurationContext context)
-        {
-            AsyncHelper.RunSync(() => PostConfigureServicesAsync(context));
-        }
-
-        public override Task PostConfigureServicesAsync(ServiceConfigurationContext context)
-        {
-            // Exporter modules depend on this module, so their ConfigureServices has already run here.
-            var exporterOptions = context.Services.ExecutePreConfiguredActions<AbpOpenTelemetryOptions>();
-
-            if (exporterOptions.Tracing.IsEnabled &&
-                TryResolveExporter(exporterOptions.Tracing.ExporterName, exporterOptions.TracingExporters, out var tracingExporter))
-            {
-                PreConfigure<AbpOpenTelemetryOptions>(options =>
-                {
-                    options.Tracing.ExporterConfigure = tracingExporter;
-                });
-            }
-
-            if (exporterOptions.Metrics.IsEnabled &&
-                TryResolveExporter(exporterOptions.Metrics.ExporterName, exporterOptions.MetricsExporters, out var metricsExporter))
-            {
-                PreConfigure<AbpOpenTelemetryOptions>(options =>
-                {
-                    options.Metrics.ExporterConfigure = metricsExporter;
-                });
-            }
-
-            if (exporterOptions.Logging.IsEnabled &&
-                TryResolveExporter(exporterOptions.Logging.ExporterName, exporterOptions.LoggingExporters, out var loggingExporter))
-            {
-                PreConfigure<AbpOpenTelemetryOptions>(options =>
-                {
-                    options.Logging.ExporterConfigure = loggingExporter;
-                });
-            }
-
-            var resourcePreConfigureActions = context.Services.GetPreConfigureActions<AbpOpenTelemetryResourceOptions>();
-            Configure<AbpOpenTelemetryResourceOptions>(options =>
-            {
-                foreach (var preConfigureAction in resourcePreConfigureActions)
-                {
-                    preConfigureAction(options);
-                }
-            });
-
             var preConfigureActions = context.Services.GetPreConfigureActions<AbpOpenTelemetryOptions>();
             Configure<AbpOpenTelemetryOptions>(options =>
             {
@@ -114,41 +51,28 @@ namespace SharpAbp.Abp.OpenTelemetry
                 }
             });
 
-            var resourceOptions = context.Services.ExecutePreConfiguredActions<AbpOpenTelemetryResourceOptions>();
-            var openTelemetryOptions = context.Services.ExecutePreConfiguredActions<AbpOpenTelemetryOptions>();
-
-            if (!resourceOptions.IsEnabled && !openTelemetryOptions.Resource.IsEnabled)
+            var openTelemetryOptions = preConfigureActions.Configure();
+            if (!openTelemetryOptions.IsEnabled ||
+                (!openTelemetryOptions.Tracing.IsEnabled &&
+                !openTelemetryOptions.Metrics.IsEnabled &&
+                !openTelemetryOptions.Logging.IsEnabled))
             {
                 return Task.CompletedTask;
             }
 
-            var serviceName = string.IsNullOrWhiteSpace(openTelemetryOptions.Resource.ServiceName)
-                ? resourceOptions.ServiceName
-                : openTelemetryOptions.Resource.ServiceName;
-            serviceName = string.IsNullOrWhiteSpace(serviceName)
+            var resourceOptions = openTelemetryOptions.Resource;
+            var serviceName = string.IsNullOrWhiteSpace(resourceOptions.ServiceName)
                 ? (AppDomain.CurrentDomain.FriendlyName ?? "SharpAbp")
-                : serviceName!;
-
-            var serviceNamespace = string.IsNullOrWhiteSpace(openTelemetryOptions.Resource.ServiceNamespace)
-                ? resourceOptions.ServiceNamespace
-                : openTelemetryOptions.Resource.ServiceNamespace;
-
-            var serviceVersion = string.IsNullOrWhiteSpace(openTelemetryOptions.Resource.ServiceVersion)
-                ? resourceOptions.ServiceVersion
-                : openTelemetryOptions.Resource.ServiceVersion;
-
-            var autoGenerateServiceInstanceId =
-                openTelemetryOptions.Resource.AutoGenerateServiceInstanceId || resourceOptions.AutoGenerateServiceInstanceId;
-
-            var serviceInstanceId = string.IsNullOrWhiteSpace(openTelemetryOptions.Resource.ServiceInstanceId)
-                ? resourceOptions.ServiceInstanceId
-                : openTelemetryOptions.Resource.ServiceInstanceId;
+                : resourceOptions.ServiceName!;
+            var serviceInstanceId = string.IsNullOrWhiteSpace(resourceOptions.ServiceInstanceId)
+                ? null
+                : resourceOptions.ServiceInstanceId;
 
             void ConfigureResource(ResourceBuilder resourceBuilder) => resourceBuilder.AddService(
                 serviceName,
-                serviceNamespace,
-                serviceVersion,
-                autoGenerateServiceInstanceId,
+                resourceOptions.ServiceNamespace,
+                resourceOptions.ServiceVersion,
+                resourceOptions.AutoGenerateServiceInstanceId,
                 serviceInstanceId);
 
             var openTelemetryBuilder = context.Services
@@ -178,8 +102,6 @@ namespace SharpAbp.Abp.OpenTelemetry
                     {
                         instrumentationConfigure?.Invoke(builder);
                     }
-
-                    openTelemetryOptions.Tracing.ExporterConfigure?.Invoke(builder);
 
                     foreach (var configure in openTelemetryOptions.Tracing.BuilderConfigures)
                     {
@@ -212,8 +134,6 @@ namespace SharpAbp.Abp.OpenTelemetry
                         viewConfigure?.Invoke(builder);
                     }
 
-                    openTelemetryOptions.Metrics.ExporterConfigure?.Invoke(builder);
-
                     foreach (var configure in openTelemetryOptions.Metrics.BuilderConfigures)
                     {
                         configure?.Invoke(builder);
@@ -223,33 +143,24 @@ namespace SharpAbp.Abp.OpenTelemetry
 
             if (openTelemetryOptions.Logging.IsEnabled)
             {
-                context.Services.AddLogging(builder =>
+                if (openTelemetryOptions.Logging.ClearProviders)
                 {
-                    if (openTelemetryOptions.Logging.ClearProviders)
-                    {
-                        builder.ClearProviders();
-                    }
+                    context.Services.AddLogging(builder => builder.ClearProviders());
+                }
 
-                    if (openTelemetryOptions.Logging.ExporterConfigure != null)
+                openTelemetryBuilder.WithLogging(
+                    configureBuilder: null,
+                    configureOptions: options =>
                     {
-                        builder.AddOpenTelemetry(options =>
+                        options.IncludeFormattedMessage = openTelemetryOptions.Logging.IncludeFormattedMessage;
+                        options.IncludeScopes = openTelemetryOptions.Logging.IncludeScopes;
+                        options.ParseStateValues = openTelemetryOptions.Logging.ParseStateValues;
+
+                        foreach (var configure in openTelemetryOptions.Logging.BuilderConfigures)
                         {
-                            var resourceBuilder = ResourceBuilder.CreateDefault();
-                            ConfigureResource(resourceBuilder);
-                            options.SetResourceBuilder(resourceBuilder);
-                            options.IncludeFormattedMessage = openTelemetryOptions.Logging.IncludeFormattedMessage;
-                            options.IncludeScopes = openTelemetryOptions.Logging.IncludeScopes;
-                            options.ParseStateValues = openTelemetryOptions.Logging.ParseStateValues;
-
-                            openTelemetryOptions.Logging.ExporterConfigure(options);
-
-                            foreach (var configure in openTelemetryOptions.Logging.BuilderConfigures)
-                            {
-                                configure?.Invoke(options);
-                            }
-                        });
-                    }
-                });
+                            configure?.Invoke(options);
+                        }
+                    });
             }
 
             foreach (var postConfigure in openTelemetryOptions.OpenTelemetryBuilderPostConfigures)
@@ -259,29 +170,5 @@ namespace SharpAbp.Abp.OpenTelemetry
 
             return Task.CompletedTask;
         }
-
-        private static bool TryResolveExporter<TBuilder>(
-            string? exporterName,
-            IDictionary<string, Action<TBuilder>> exporters,
-            out Action<TBuilder>? exporter)
-        {
-            exporter = default;
-            if (string.IsNullOrWhiteSpace(exporterName))
-            {
-                return false;
-            }
-
-            foreach (var keyValuePair in exporters)
-            {
-                if (string.Equals(exporterName, keyValuePair.Key, StringComparison.OrdinalIgnoreCase))
-                {
-                    exporter = keyValuePair.Value;
-                    return true;
-                }
-            }
-
-            return false;
-        }
     }
 }
-

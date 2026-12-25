@@ -11,6 +11,8 @@ namespace SharpAbp.Abp.OpenTelemetry
 {
     public class AbpOpenTelemetryOptions
     {
+        public bool IsEnabled { get; set; }
+
         public AbpOpenTelemetryResourceOptions Resource { get; set; }
 
         public AbpOpenTelemetryTracingOptions Tracing { get; set; }
@@ -18,12 +20,6 @@ namespace SharpAbp.Abp.OpenTelemetry
         public AbpOpenTelemetryMetricsOptions Metrics { get; set; }
 
         public AbpOpenTelemetryLoggingOptions Logging { get; set; }
-
-        public Dictionary<string, Action<TracerProviderBuilder>> TracingExporters { get; set; }
-
-        public Dictionary<string, Action<MeterProviderBuilder>> MetricsExporters { get; set; }
-
-        public Dictionary<string, Action<OpenTelemetryLoggerOptions>> LoggingExporters { get; set; }
 
         public List<Action<IOpenTelemetryBuilder>> OpenTelemetryBuilderPreConfigures { get; set; }
 
@@ -39,9 +35,6 @@ namespace SharpAbp.Abp.OpenTelemetry
             OpenTelemetryBuilderPreConfigures = [];
             OpenTelemetryBuilderPostConfigures = [];
 
-            TracingExporters = [];
-            MetricsExporters = [];
-            LoggingExporters = [];
         }
 
         public AbpOpenTelemetryOptions PreConfigure(IConfiguration configuration)
@@ -52,65 +45,18 @@ namespace SharpAbp.Abp.OpenTelemetry
 
         private void ApplyNewConfiguration(IConfiguration configuration)
         {
-            var resourceOptions = configuration.GetSection("OpenTelemetry:Resource").Get<AbpOpenTelemetryResourceOptions>();
-            if (resourceOptions != null)
+            var section = configuration.GetSection("OpenTelemetry");
+
+            var isEnabled = section.GetValue<bool?>("IsEnabled");
+            if (isEnabled.HasValue)
             {
-                Resource.IsEnabled = resourceOptions.IsEnabled;
-                Resource.ServiceName = resourceOptions.ServiceName;
-                Resource.ServiceNamespace = resourceOptions.ServiceNamespace;
-                Resource.ServiceVersion = resourceOptions.ServiceVersion;
-                Resource.AutoGenerateServiceInstanceId = resourceOptions.AutoGenerateServiceInstanceId;
-                Resource.ServiceInstanceId = resourceOptions.ServiceInstanceId;
+                IsEnabled = isEnabled.Value;
             }
 
-            var tracingOptions = configuration.GetSection("OpenTelemetry:Tracing").Get<AbpOpenTelemetryTracingOptions>();
-            if (tracingOptions != null)
-            {
-                Tracing.IsEnabled = tracingOptions.IsEnabled;
-                Tracing.SourceNames = tracingOptions.SourceNames ?? [];
-                Tracing.ExporterName = tracingOptions.ExporterName;
-            }
-
-            var metricsOptions = configuration.GetSection("OpenTelemetry:Metrics").Get<AbpOpenTelemetryMetricsOptions>();
-            if (metricsOptions != null)
-            {
-                Metrics.IsEnabled = metricsOptions.IsEnabled;
-                Metrics.MeterNames = metricsOptions.MeterNames ?? [];
-                Metrics.ExporterName = metricsOptions.ExporterName;
-            }
-
-            var loggingOptions = configuration.GetSection("OpenTelemetry:Logging").Get<AbpOpenTelemetryLoggingOptions>();
-            if (loggingOptions != null)
-            {
-                Logging.IsEnabled = loggingOptions.IsEnabled;
-                Logging.ExporterName = loggingOptions.ExporterName;
-                Logging.ClearProviders = loggingOptions.ClearProviders;
-                Logging.IncludeFormattedMessage = loggingOptions.IncludeFormattedMessage;
-                Logging.IncludeScopes = loggingOptions.IncludeScopes;
-                Logging.ParseStateValues = loggingOptions.ParseStateValues;
-            }
-        }
-
-        public AbpOpenTelemetryOptions UseExporter(
-            string exporterName,
-            OpenTelemetrySignalKinds signalKinds = OpenTelemetrySignalKinds.All)
-        {
-            if (signalKinds.HasFlag(OpenTelemetrySignalKinds.Tracing))
-            {
-                Tracing.ExporterName = exporterName;
-            }
-
-            if (signalKinds.HasFlag(OpenTelemetrySignalKinds.Metrics))
-            {
-                Metrics.ExporterName = exporterName;
-            }
-
-            if (signalKinds.HasFlag(OpenTelemetrySignalKinds.Logging))
-            {
-                Logging.ExporterName = exporterName;
-            }
-
-            return this;
+            section.GetSection("Resource").Bind(Resource);
+            section.GetSection("Tracing").Bind(Tracing);
+            section.GetSection("Metrics").Bind(Metrics);
+            section.GetSection("Logging").Bind(Logging);
         }
 
         public AbpOpenTelemetryOptions EnableTracing(params string[] sourceNames)

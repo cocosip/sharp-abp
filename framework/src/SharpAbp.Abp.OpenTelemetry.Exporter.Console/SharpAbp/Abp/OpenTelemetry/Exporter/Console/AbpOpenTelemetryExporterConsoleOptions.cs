@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration;
 using OpenTelemetry.Exporter;
 
 namespace SharpAbp.Abp.OpenTelemetry.Exporter.Console
@@ -6,19 +6,14 @@ namespace SharpAbp.Abp.OpenTelemetry.Exporter.Console
     public class AbpOpenTelemetryExporterConsoleOptions
     {
         public string? Name { get; set; }
-        public ConsoleExporterOutputTargets Targets { get; set; }
+
+        public OpenTelemetrySignalKinds EnabledSignals { get; set; } = OpenTelemetrySignalKinds.All;
+
+        public ConsoleExporterOutputTargets Targets { get; set; } = ConsoleExporterOutputTargets.Console;
 
         public AbpOpenTelemetryExporterConsoleOptions PreConfigure(IConfiguration configuration)
         {
-            var openTelemetryExporterConsoleOptions = configuration
-                .GetSection("OpenTelemetryExporters:Console")
-                .Get<AbpOpenTelemetryExporterConsoleOptions>();
-
-            if (openTelemetryExporterConsoleOptions != null)
-            {
-                Name = openTelemetryExporterConsoleOptions.Name;
-                Targets = openTelemetryExporterConsoleOptions.Targets;
-            }
+            configuration.GetSection("OpenTelemetryExporters:Console").Bind(this);
             return this;
         }
     }

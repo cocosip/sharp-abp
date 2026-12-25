@@ -35,32 +35,44 @@ namespace SharpAbp.Abp.OpenTelemetry.Exporter.Prometheus
 
         public override Task ConfigureServicesAsync(ServiceConfigurationContext context)
         {
-            var exporterOptions = context.Services.ExecutePreConfiguredActions<AbpOpenTelemetryExporterPrometheusHttpListenerOptions>();
-
-            PreConfigure<AbpOpenTelemetryOptions>(options =>
+            var preConfigureActions = context.Services.GetPreConfigureActions<AbpOpenTelemetryExporterPrometheusHttpListenerOptions>();
+            Configure<AbpOpenTelemetryExporterPrometheusHttpListenerOptions>(options =>
             {
-                options.MetricsExporters[OpenTelemetryExporterNames.PrometheusHttpListener] = builder =>
+                foreach (var preConfigureAction in preConfigureActions)
                 {
-                    if (string.IsNullOrWhiteSpace(exporterOptions.Host))
-                    {
-                        throw new InvalidOperationException(
-                            "OpenTelemetryExporters:PrometheusHttpListener:Host must be non-empty.");
-                    }
+                    preConfigureAction(options);
+                }
+            });
 
-                    if (exporterOptions.Port <= 0 || exporterOptions.Port > ushort.MaxValue)
-                    {
-                        throw new InvalidOperationException(
-                            "OpenTelemetryExporters:PrometheusHttpListener:Port must be between 1 and 65535.");
-                    }
+            var exporterOptions = preConfigureActions.Configure();
+            var openTelemetryOptions = context.Services.ExecutePreConfiguredActions<AbpOpenTelemetryOptions>();
+            if (!openTelemetryOptions.IsEnabled ||
+                !openTelemetryOptions.Metrics.IsEnabled ||
+                !exporterOptions.EnabledSignals.HasFlag(OpenTelemetrySignalKinds.Metrics))
+            {
+                return Task.CompletedTask;
+            }
 
-                    builder.AddPrometheusHttpListener(exporterOptions.Name, prometheusOptions =>
-                    {
-                        prometheusOptions.ScrapeEndpointPath = exporterOptions.ScrapeEndpointPath;
-                        prometheusOptions.Host = exporterOptions.Host;
-                        prometheusOptions.Port = exporterOptions.Port;
+            if (string.IsNullOrWhiteSpace(exporterOptions.Host))
+            {
+                throw new InvalidOperationException(
+                    "OpenTelemetryExporters:PrometheusHttpListener:Host must be non-empty.");
+            }
 
-                    });
-                };
+            if (exporterOptions.Port <= 0 || exporterOptions.Port > ushort.MaxValue)
+            {
+                throw new InvalidOperationException(
+                    "OpenTelemetryExporters:PrometheusHttpListener:Port must be between 1 and 65535.");
+            }
+
+            context.Services.AddOpenTelemetry().WithMetrics(builder =>
+            {
+                builder.AddPrometheusHttpListener(exporterOptions.Name, prometheusOptions =>
+                {
+                    prometheusOptions.ScrapeEndpointPath = exporterOptions.ScrapeEndpointPath;
+                    prometheusOptions.Host = exporterOptions.Host;
+                    prometheusOptions.Port = exporterOptions.Port;
+                });
             });
 
             return Task.CompletedTask;

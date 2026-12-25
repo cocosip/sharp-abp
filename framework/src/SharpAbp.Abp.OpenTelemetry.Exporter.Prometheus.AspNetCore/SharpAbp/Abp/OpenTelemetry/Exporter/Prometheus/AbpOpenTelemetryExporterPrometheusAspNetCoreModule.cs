@@ -2,7 +2,6 @@ using global::OpenTelemetry.Exporter;
 using global::OpenTelemetry.Metrics;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using System;
 using System.Threading.Tasks;
 using Volo.Abp;
@@ -15,6 +14,8 @@ namespace SharpAbp.Abp.OpenTelemetry.Exporter.Prometheus
     [DependsOn(typeof(AbpOpenTelemetryModule), typeof(AbpAspNetCoreModule))]
     public class AbpOpenTelemetryExporterPrometheusAspNetCoreModule : AbpModule
     {
+        private AbpOpenTelemetryExporterPrometheusAspNetCoreOptions? _exporterOptions;
+
         public override void PreConfigureServices(ServiceConfigurationContext context)
         {
             AsyncHelper.RunSync(() => PreConfigureServicesAsync(context));
@@ -39,38 +40,33 @@ namespace SharpAbp.Abp.OpenTelemetry.Exporter.Prometheus
 
         public override Task ConfigureServicesAsync(ServiceConfigurationContext context)
         {
-            var exporterOptions = context.Services.ExecutePreConfiguredActions<AbpOpenTelemetryExporterPrometheusAspNetCoreOptions>();
-
-            PreConfigure<AbpOpenTelemetryOptions>(options =>
-            {
-                options.MetricsExporters[OpenTelemetryExporterNames.PrometheusAspNetCore] = builder =>
-                {
-                    builder.AddPrometheusExporter(exporterOptions.Name, prometheusOptions =>
-                    {
-                        prometheusOptions.ScrapeEndpointPath = exporterOptions.ScrapeEndpointPath;
-                        prometheusOptions.ScrapeResponseCacheDurationMilliseconds = exporterOptions.ScrapeResponseCacheDurationMilliseconds;
-                    });
-                };
-            });
-
-            return Task.CompletedTask;
-        }
-
-        public override void PostConfigureServices(ServiceConfigurationContext context)
-        {
-            AsyncHelper.RunSync(() => PostConfigureServicesAsync(context));
-        }
-
-        public override Task PostConfigureServicesAsync(ServiceConfigurationContext context)
-        {
-            var preConfigures = context.Services.GetPreConfigureActions<AbpOpenTelemetryExporterPrometheusAspNetCoreOptions>();
+            var preConfigureActions = context.Services.GetPreConfigureActions<AbpOpenTelemetryExporterPrometheusAspNetCoreOptions>();
             Configure<AbpOpenTelemetryExporterPrometheusAspNetCoreOptions>(options =>
             {
-                foreach (var preConfigure in preConfigures)
+                foreach (var preConfigureAction in preConfigureActions)
                 {
-                    preConfigure?.Invoke(options);
+                    preConfigureAction(options);
                 }
             });
+
+            var exporterOptions = preConfigureActions.Configure();
+            var openTelemetryOptions = context.Services.ExecutePreConfiguredActions<AbpOpenTelemetryOptions>();
+            if (!openTelemetryOptions.IsEnabled ||
+                !openTelemetryOptions.Metrics.IsEnabled ||
+                !exporterOptions.EnabledSignals.HasFlag(OpenTelemetrySignalKinds.Metrics))
+            {
+                return Task.CompletedTask;
+            }
+
+            context.Services.AddOpenTelemetry().WithMetrics(builder =>
+            {
+                builder.AddPrometheusExporter(exporterOptions.Name, prometheusOptions =>
+                {
+                    prometheusOptions.ScrapeEndpointPath = exporterOptions.ScrapeEndpointPath;
+                    prometheusOptions.ScrapeResponseCacheDurationMilliseconds = exporterOptions.ScrapeResponseCacheDurationMilliseconds;
+                });
+            });
+            _exporterOptions = exporterOptions;
 
             return Task.CompletedTask;
         }
@@ -82,18 +78,15 @@ namespace SharpAbp.Abp.OpenTelemetry.Exporter.Prometheus
 
         public override Task OnApplicationInitializationAsync(ApplicationInitializationContext context)
         {
-            var options = context.ServiceProvider.GetRequiredService<IOptions<AbpOpenTelemetryOptions>>().Value;
-            var exporterOptions = context.ServiceProvider.GetRequiredService<IOptions<AbpOpenTelemetryExporterPrometheusAspNetCoreOptions>>().Value;
             var applicationBuilder = context.GetApplicationBuilder();
 
-            if (options.Metrics.IsEnabled &&
-                string.Equals(options.Metrics.ExporterName, OpenTelemetryExporterNames.PrometheusAspNetCore, StringComparison.OrdinalIgnoreCase))
+            if (_exporterOptions != null)
             {
-                if (exporterOptions.PrometheusScrapingEndpointConfigure != null)
+                if (_exporterOptions.PrometheusScrapingEndpointConfigure != null)
                 {
-                    exporterOptions.PrometheusScrapingEndpointConfigure(applicationBuilder);
+                    _exporterOptions.PrometheusScrapingEndpointConfigure(applicationBuilder);
                 }
-                else if (exporterOptions.UsePrometheusScrapingEndpoint)
+                else if (_exporterOptions.UsePrometheusScrapingEndpoint)
                 {
                     applicationBuilder.UseOpenTelemetryPrometheusScrapingEndpoint();
                 }

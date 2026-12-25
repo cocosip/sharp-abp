@@ -2,13 +2,6 @@ namespace SharpAbp.Abp.OpenTelemetry
 {
     public static class AbpOpenTelemetryOptionsExtensions
     {
-        public static AbpOpenTelemetryOptions UseOtlpExporter(
-            this AbpOpenTelemetryOptions options,
-            OpenTelemetrySignalKinds signalKinds = OpenTelemetrySignalKinds.All)
-        {
-            return options.UseExporter(OpenTelemetryExporterNames.Otlp, signalKinds);
-        }
-
         public static AbpOpenTelemetryOptions ConfigureLogging(
             this AbpOpenTelemetryOptions options,
             bool includeFormattedMessage = true,

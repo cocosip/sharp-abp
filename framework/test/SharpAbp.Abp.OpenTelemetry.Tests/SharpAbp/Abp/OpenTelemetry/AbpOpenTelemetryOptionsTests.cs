@@ -11,14 +11,13 @@ namespace SharpAbp.Abp.OpenTelemetry
         {
             var configuration = BuildConfiguration(new Dictionary<string, string?>
             {
+                ["OpenTelemetry:IsEnabled"] = "true",
+                ["OpenTelemetry:Resource:ServiceName"] = "orders-service",
                 ["OpenTelemetry:Tracing:IsEnabled"] = "true",
-                ["OpenTelemetry:Tracing:ExporterName"] = OpenTelemetryExporterNames.Otlp,
                 ["OpenTelemetry:Tracing:SourceNames:0"] = "orders-service",
                 ["OpenTelemetry:Metrics:IsEnabled"] = "true",
-                ["OpenTelemetry:Metrics:ExporterName"] = OpenTelemetryExporterNames.PrometheusAspNetCore,
                 ["OpenTelemetry:Metrics:MeterNames:0"] = "orders-meter",
                 ["OpenTelemetry:Logging:IsEnabled"] = "true",
-                ["OpenTelemetry:Logging:ExporterName"] = OpenTelemetryExporterNames.Otlp,
                 ["OpenTelemetry:Logging:IncludeFormattedMessage"] = "true",
                 ["OpenTelemetry:Logging:IncludeScopes"] = "true",
                 ["OpenTelemetry:Logging:ParseStateValues"] = "true"
@@ -26,14 +25,13 @@ namespace SharpAbp.Abp.OpenTelemetry
 
             var options = new AbpOpenTelemetryOptions().PreConfigure(configuration);
 
+            Assert.True(options.IsEnabled);
+            Assert.Equal("orders-service", options.Resource.ServiceName);
             Assert.True(options.Tracing.IsEnabled);
-            Assert.Equal(OpenTelemetryExporterNames.Otlp, options.Tracing.ExporterName);
             Assert.Equal(["orders-service"], options.Tracing.SourceNames);
             Assert.True(options.Metrics.IsEnabled);
-            Assert.Equal(OpenTelemetryExporterNames.PrometheusAspNetCore, options.Metrics.ExporterName);
             Assert.Equal(["orders-meter"], options.Metrics.MeterNames);
             Assert.True(options.Logging.IsEnabled);
-            Assert.Equal(OpenTelemetryExporterNames.Otlp, options.Logging.ExporterName);
             Assert.True(options.Logging.IncludeFormattedMessage);
             Assert.True(options.Logging.IncludeScopes);
             Assert.True(options.Logging.ParseStateValues);
@@ -44,12 +42,9 @@ namespace SharpAbp.Abp.OpenTelemetry
         {
             var configuration = BuildConfiguration(new Dictionary<string, string?>
             {
-                ["OpenTelemetry:Resource:IsEnabled"] = "true",
                 ["OpenTelemetry:Resource:ServiceName"] = "orders-service",
                 ["OpenTelemetry:Tracing:IsEnabled"] = "true",
-                ["OpenTelemetry:Tracing:ExporterName"] = OpenTelemetryExporterNames.Otlp,
                 ["OpenTelemetry:Metrics:IsEnabled"] = "true",
-                ["OpenTelemetry:Metrics:ExporterName"] = OpenTelemetryExporterNames.Otlp
             });
 
             var options = new AbpOpenTelemetryOptions().PreConfigure(configuration);
@@ -61,15 +56,41 @@ namespace SharpAbp.Abp.OpenTelemetry
         }
 
         [Fact]
-        public void UseOtlpExporter_ShouldOnlyUpdate_SelectedSignals()
+        public void ConfigureLogging_ShouldUpdate_LoggingOptions()
         {
             var options = new AbpOpenTelemetryOptions();
 
-            options.UseOtlpExporter(OpenTelemetrySignalKinds.Tracing | OpenTelemetrySignalKinds.Logging);
+            options.ConfigureLogging(
+                includeFormattedMessage: false,
+                includeScopes: false,
+                parseStateValues: false,
+                clearProviders: true);
 
-            Assert.Equal(OpenTelemetryExporterNames.Otlp, options.Tracing.ExporterName);
-            Assert.Null(options.Metrics.ExporterName);
-            Assert.Equal(OpenTelemetryExporterNames.Otlp, options.Logging.ExporterName);
+            Assert.True(options.Logging.IsEnabled);
+            Assert.False(options.Logging.IncludeFormattedMessage);
+            Assert.False(options.Logging.IncludeScopes);
+            Assert.False(options.Logging.ParseStateValues);
+            Assert.True(options.Logging.ClearProviders);
+        }
+
+        [Fact]
+        public void CodeConfiguration_ShouldOverride_BoundConfiguration()
+        {
+            var configuration = BuildConfiguration(new Dictionary<string, string?>
+            {
+                ["OpenTelemetry:IsEnabled"] = "false",
+                ["OpenTelemetry:Resource:ServiceName"] = "config-service",
+                ["OpenTelemetry:Tracing:IsEnabled"] = "false"
+            });
+
+            var options = new AbpOpenTelemetryOptions().PreConfigure(configuration);
+            options.IsEnabled = true;
+            options.Resource.ServiceName = "code-service";
+            options.Tracing.IsEnabled = true;
+
+            Assert.True(options.IsEnabled);
+            Assert.Equal("code-service", options.Resource.ServiceName);
+            Assert.True(options.Tracing.IsEnabled);
         }
 
         private static IConfiguration BuildConfiguration(Dictionary<string, string?> values)

@@ -12,6 +12,7 @@ namespace SharpAbp.Abp.OpenTelemetry.Exporter.Prometheus
             var configuration = BuildConfiguration(new Dictionary<string, string?>
             {
                 ["OpenTelemetryExporters:PrometheusAspNetCore:Name"] = "prometheus-aspnetcore",
+                ["OpenTelemetryExporters:PrometheusAspNetCore:EnabledSignals"] = "None",
                 ["OpenTelemetryExporters:PrometheusAspNetCore:ScrapeEndpointPath"] = "/internal-metrics",
                 ["OpenTelemetryExporters:PrometheusAspNetCore:ScrapeResponseCacheDurationMilliseconds"] = "250",
                 ["OpenTelemetryExporters:PrometheusAspNetCore:UsePrometheusScrapingEndpoint"] = "false"
@@ -20,6 +21,7 @@ namespace SharpAbp.Abp.OpenTelemetry.Exporter.Prometheus
             var options = new AbpOpenTelemetryExporterPrometheusAspNetCoreOptions().PreConfigure(configuration);
 
             Assert.Equal("prometheus-aspnetcore", options.Name);
+            Assert.Equal(OpenTelemetrySignalKinds.None, options.EnabledSignals);
             Assert.Equal("/internal-metrics", options.ScrapeEndpointPath);
             Assert.Equal(250, options.ScrapeResponseCacheDurationMilliseconds);
             Assert.False(options.UsePrometheusScrapingEndpoint);

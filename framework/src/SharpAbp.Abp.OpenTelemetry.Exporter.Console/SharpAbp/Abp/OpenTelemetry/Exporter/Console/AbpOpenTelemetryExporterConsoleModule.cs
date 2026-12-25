@@ -1,4 +1,4 @@
-﻿using global::OpenTelemetry.Logs;
+using global::OpenTelemetry.Logs;
 using global::OpenTelemetry.Metrics;
 using global::OpenTelemetry.Trace;
 using Microsoft.Extensions.DependencyInjection;
@@ -39,31 +39,55 @@ namespace SharpAbp.Abp.OpenTelemetry.Exporter.Console
 
         public override Task ConfigureServicesAsync(ServiceConfigurationContext context)
         {
-            var openTelemetryExporterConsoleOptions = context.Services.ExecutePreConfiguredActions<AbpOpenTelemetryExporterConsoleOptions>();
-
-            PreConfigure<AbpOpenTelemetryOptions>(options =>
+            var preConfigureActions = context.Services.GetPreConfigureActions<AbpOpenTelemetryExporterConsoleOptions>();
+            Configure<AbpOpenTelemetryExporterConsoleOptions>(options =>
             {
-                var action = new Action<ConsoleExporterOptions>(c =>
+                foreach (var preConfigureAction in preConfigureActions)
                 {
-                    c.Targets = openTelemetryExporterConsoleOptions.Targets;
-                });
-
-                options.TracingExporters.Add(OpenTelemetryExporterNames.Console, new Action<TracerProviderBuilder>(builder =>
-                {
-                    builder.AddConsoleExporter(openTelemetryExporterConsoleOptions.Name, action);
-                }));
-
-                options.MetricsExporters.Add(OpenTelemetryExporterNames.Console, new Action<MeterProviderBuilder>(builder =>
-                {
-                    builder.AddConsoleExporter(openTelemetryExporterConsoleOptions.Name, action);
-                }));
-
-                options.LoggingExporters.Add(OpenTelemetryExporterNames.Console, new Action<OpenTelemetryLoggerOptions>(builder =>
-                {
-                    builder.AddConsoleExporter(action);
-                }));
-
+                    preConfigureAction(options);
+                }
             });
+
+            var exporterOptions = preConfigureActions.Configure();
+            var openTelemetryOptions = context.Services.ExecutePreConfiguredActions<AbpOpenTelemetryOptions>();
+            if (!openTelemetryOptions.IsEnabled)
+            {
+                return Task.CompletedTask;
+            }
+
+            var action = new Action<ConsoleExporterOptions>(options =>
+            {
+                options.Targets = exporterOptions.Targets;
+            });
+
+            if (openTelemetryOptions.Tracing.IsEnabled &&
+                exporterOptions.EnabledSignals.HasFlag(OpenTelemetrySignalKinds.Tracing))
+            {
+                context.Services.AddOpenTelemetry().WithTracing(builder =>
+                {
+                    builder.AddConsoleExporter(exporterOptions.Name, action);
+                });
+            }
+
+            if (openTelemetryOptions.Metrics.IsEnabled &&
+                exporterOptions.EnabledSignals.HasFlag(OpenTelemetrySignalKinds.Metrics))
+            {
+                context.Services.AddOpenTelemetry().WithMetrics(builder =>
+                {
+                    builder.AddConsoleExporter(exporterOptions.Name, action);
+                });
+            }
+
+            if (openTelemetryOptions.Logging.IsEnabled &&
+                exporterOptions.EnabledSignals.HasFlag(OpenTelemetrySignalKinds.Logging))
+            {
+                context.Services.AddOpenTelemetry().WithLogging(
+                    configureBuilder: null,
+                    configureOptions: options =>
+                    {
+                        options.AddConsoleExporter(action);
+                    });
+            }
 
             return Task.CompletedTask;
         }

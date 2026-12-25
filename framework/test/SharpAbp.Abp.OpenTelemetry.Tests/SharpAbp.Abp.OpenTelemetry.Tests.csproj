@@ -22,7 +22,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\SharpAbp.Abp.OpenTelemetry.Abstractions\SharpAbp.Abp.OpenTelemetry.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\SharpAbp.Abp.OpenTelemetry\SharpAbp.Abp.OpenTelemetry.csproj" />
     <ProjectReference Include="../../src/SharpAbp.Abp.OpenTelemetry.Exporter.Console/SharpAbp.Abp.OpenTelemetry.Exporter.Console.csproj" />
     <ProjectReference Include="..\..\src\SharpAbp.Abp.OpenTelemetry.Exporter.Otlp\SharpAbp.Abp.OpenTelemetry.Exporter.Otlp.csproj" />
