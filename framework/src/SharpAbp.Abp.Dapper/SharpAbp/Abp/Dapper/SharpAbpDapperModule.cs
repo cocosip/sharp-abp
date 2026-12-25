@@ -1,4 +1,4 @@
-﻿using System.Threading.Tasks;
+using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using SharpAbp.Abp.EntityFrameworkCore;
 using Volo.Abp.Dapper;
@@ -28,6 +28,9 @@ namespace SharpAbp.Abp.Dapper
                 // once here and shared by every provider instead of by each provider mapping.
                 options.TypeMappings.Add(new BinaryGuidTypeMapping());
                 options.TypeMappings.Add(new StringGuidTypeMapping());
+
+                // The same restriction applies to provider-independent timestamp result shapes.
+                options.TypeMappings.Add(new DateTimeOffsetTypeMapping());
             });
 
             return Task.CompletedTask;

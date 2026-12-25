@@ -4,19 +4,23 @@ using Volo.Abp.Threading;
 
 namespace SharpAbp.Abp.Dapper.Kingbase
 {
+    [DependsOn(typeof(SharpAbpDapperModule))]
     public class SharpAbpDapperKingbaseModule : AbpModule
     {
-        public override void ConfigureServices(ServiceConfigurationContext context)
+        public override void PreConfigureServices(ServiceConfigurationContext context)
         {
-            AsyncHelper.RunSync(() => ConfigureServicesAsync(context));
+            AsyncHelper.RunSync(() => PreConfigureServicesAsync(context));
         }
 
-        public override Task ConfigureServicesAsync(ServiceConfigurationContext context)
+        public override Task PreConfigureServicesAsync(ServiceConfigurationContext context)
         {
-            Configure<SharpAbpDapperOptions>(options =>
+            PreConfigure<SharpAbpDapperOptions>(options =>
             {
+                options.TypeMappings.Add(new KingbaseCharTypeMapping());
+                options.TypeMappings.Add(new KingbaseDateTimeTypeMapping());
                 options.TypeMappings.Add(new KingbaseTimeTypeMapping());
                 options.TypeMappings.Add(new KingbaseIntervalTypeMapping());
+                options.TypeMappings.Add(new KingbaseUInt16TypeMapping());
             });
             return Task.CompletedTask;
         }

@@ -20,12 +20,14 @@
     <Project Path="src/SharpAbp.Abp.Core/SharpAbp.Abp.Core.csproj" />
     <Project Path="src/SharpAbp.Abp.ConcurrencyLimiting/SharpAbp.Abp.ConcurrencyLimiting.csproj" />
     <Project Path="src/SharpAbp.Abp.Crypto/SharpAbp.Abp.Crypto.csproj" />
-    <Project Path="src/SharpAbp.Abp.Dapper.OceanBase/SharpAbp.Abp.Dapper.OceanBase.csproj" />
+    <Project Path="src/SharpAbp.Abp.Dapper/SharpAbp.Abp.Dapper.csproj" />
+    <Project Path="src/SharpAbp.Abp.Dapper.GaussDB/SharpAbp.Abp.Dapper.GaussDB.csproj" />
     <Project Path="src/SharpAbp.Abp.Dapper.Kingbase/SharpAbp.Abp.Dapper.Kingbase.csproj" />
+    <Project Path="src/SharpAbp.Abp.Dapper.MySQL/SharpAbp.Abp.Dapper.MySQL.csproj" />
+    <Project Path="src/SharpAbp.Abp.Dapper.OceanBase/SharpAbp.Abp.Dapper.OceanBase.csproj" />
+    <Project Path="src/SharpAbp.Abp.Dapper.OpenGauss/SharpAbp.Abp.Dapper.OpenGauss.csproj" />
     <Project Path="src/SharpAbp.Abp.Dapper.Oracle/SharpAbp.Abp.Dapper.Oracle.csproj" />
     <Project Path="src/SharpAbp.Abp.Dapper.PostgreSql/SharpAbp.Abp.Dapper.PostgreSql.csproj" />
-    <Project Path="src/SharpAbp.Abp.Dapper/SharpAbp.Abp.Dapper.csproj" />
-    <Project Path="src/SharpAbp.Abp.Dapper.DM/SharpAbp.Abp.Dapper.DM.csproj" />
     <Project Path="src/SharpAbp.Abp.Data.SqlBuilder.DM/SharpAbp.Abp.Data.SqlBuilder.DM.csproj" />
     <Project Path="src/SharpAbp.Abp.Data.SqlBuilder.OceanBase/SharpAbp.Abp.Data.SqlBuilder.OceanBase.csproj" />
     <Project Path="src/SharpAbp.Abp.Data.SqlBuilder.OpenGauss/SharpAbp.Abp.Data.SqlBuilder.OpenGauss.csproj" />

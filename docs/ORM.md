@@ -82,10 +82,28 @@ public class YourModule : AbpModule
 }
 ```
 
-`SharpAbpDapperModule` depends on `AbpDapperModule` and registers the type mappings for extra properties, binary GUIDs
-and textual GUIDs. Writing falls back to Dapper's default handling, so most databases need nothing else; reference the
-ADO.NET driver yourself. Add `SharpAbp.Abp.Dapper.Oracle`, `SharpAbp.Abp.Dapper.PostgreSql` or
-`SharpAbp.Abp.Dapper.OceanBase` only when that provider needs its custom mapping.
+`SharpAbpDapperModule` depends on `AbpDapperModule` and registers the mappings that do not depend on a connection:
+extra properties, binary and textual GUIDs, and `DateTimeOffset` reads. Writing falls back to Dapper's default handling,
+so reference the ADO.NET driver yourself. Add a provider module only for its driver-specific conversions:
+
+| Package | Driver-specific mappings |
+| --- | --- |
+| `SharpAbp.Abp.Dapper.Oracle` | `Guid` as `RAW(16)`, Boolean as `NUMBER(1)`, and integer types unsupported by ODP.NET |
+| `SharpAbp.Abp.Dapper.PostgreSql` | `DateTimeOffset` as UTC `timestamptz` and integer types unsupported by Npgsql |
+| `SharpAbp.Abp.Dapper.GaussDB` | `DateTimeOffset` as UTC `timestamptz` and integer types unsupported by GaussDB |
+| `SharpAbp.Abp.Dapper.OpenGauss` | `DateTimeOffset` as UTC `timestamptz` |
+| `SharpAbp.Abp.Dapper.MySQL` | `DateTimeOffset` as a local wall-clock `DATETIME`; use `DATETIME`, not `TIMESTAMP` |
+| `SharpAbp.Abp.Dapper.OceanBase` | `Guid`, `char`, `OceanBaseDecimal`, high-precision timestamps, Oracle-mode intervals and `DateTimeOffset` reads, MySQL-mode `DateTimeOffset` writes |
+| `SharpAbp.Abp.Dapper.Kingbase` | `UInt16`, `char`, `DateTime.Kind` selecting `Timestamp`/`TimestampTz` (including typed nulls), `KingbaseInterval` and `KingbaseTimeTz` |
+
+Dameng does not need a provider module, and SQL Server and SQLite have no Dapper provider module. Use `DATETIME` columns
+with the MySQL `DateTimeOffset` mapping; MySQL `TIMESTAMP` rewrites values to the session time zone. MySQL and
+OceanBase MySQL-mode `DateTimeOffset` values are stored as local wall-clock `DATETIME` values without the original
+offset. Writers and readers of those values must run in the same local time zone with the same DST rules; repeated DST
+fall-back times are ambiguous. Use an offset-aware column or an explicit UTC representation when values must round-trip
+across different time zones. OceanBase Oracle-mode intervals map to `INTERVAL DAY TO SECOND`. Oracle-mode
+`DateTimeOffset` writes use Dapper's default driver handling; the OceanBase mapping reads
+`OceanBaseTimestampWithTimeZone` results.
 
 ### Usage Example
 

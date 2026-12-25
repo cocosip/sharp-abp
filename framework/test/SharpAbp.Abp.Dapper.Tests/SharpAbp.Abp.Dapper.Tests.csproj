@@ -22,7 +22,11 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\src\SharpAbp.Abp.Dapper\SharpAbp.Abp.Dapper.csproj" />
+		<ProjectReference Include="..\..\src\SharpAbp.Abp.Dapper.GaussDB\SharpAbp.Abp.Dapper.GaussDB.csproj" />
+		<ProjectReference Include="..\..\src\SharpAbp.Abp.Dapper.Kingbase\SharpAbp.Abp.Dapper.Kingbase.csproj" />
+		<ProjectReference Include="..\..\src\SharpAbp.Abp.Dapper.MySQL\SharpAbp.Abp.Dapper.MySQL.csproj" />
 		<ProjectReference Include="..\..\src\SharpAbp.Abp.Dapper.OceanBase\SharpAbp.Abp.Dapper.OceanBase.csproj" />
+		<ProjectReference Include="..\..\src\SharpAbp.Abp.Dapper.OpenGauss\SharpAbp.Abp.Dapper.OpenGauss.csproj" />
 		<ProjectReference Include="..\..\src\SharpAbp.Abp.Dapper.Oracle\SharpAbp.Abp.Dapper.Oracle.csproj" />
 		<ProjectReference Include="..\..\src\SharpAbp.Abp.Dapper.PostgreSql\SharpAbp.Abp.Dapper.PostgreSql.csproj" />
 	</ItemGroup>

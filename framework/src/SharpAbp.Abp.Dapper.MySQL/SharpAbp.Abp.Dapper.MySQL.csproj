@@ -7,23 +7,22 @@
 		<TargetFramework>$(NetCoreFx)</TargetFramework>
 		<Nullable>enable</Nullable>
 		<WarningsAsErrors>Nullable</WarningsAsErrors>
-		<AssemblyName>SharpAbp.Abp.Dapper.DM</AssemblyName>
-		<PackageId>SharpAbp.Abp.Dapper.DM</PackageId>
+		<AssemblyName>SharpAbp.Abp.Dapper.MySQL</AssemblyName>
+		<PackageId>SharpAbp.Abp.Dapper.MySQL</PackageId>
 		<AssetTargetFallback>$(AssetTargetFallback);portable-net45+win8+wp8+wpa81;</AssetTargetFallback>
 		<GenerateAssemblyConfigurationAttribute>false</GenerateAssemblyConfigurationAttribute>
 		<GenerateAssemblyCompanyAttribute>false</GenerateAssemblyCompanyAttribute>
 		<GenerateAssemblyProductAttribute>false</GenerateAssemblyProductAttribute>
-		<Description>SharpAbp Dapper DM Module</Description>
+		<Description>SharpAbp Dapper MySQL Module</Description>
 		<RootNamespace />
 	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Volo.Abp.EntityFrameworkCore.MySQL" />
+	</ItemGroup>
 
 	<ItemGroup>
 		<ProjectReference Include="..\SharpAbp.Abp.Dapper\SharpAbp.Abp.Dapper.csproj" />
 	</ItemGroup>
 
-	<ItemGroup>
-		<PackageReference Include="Dm.DmProvider" />
-	</ItemGroup>
-
 </Project>
-

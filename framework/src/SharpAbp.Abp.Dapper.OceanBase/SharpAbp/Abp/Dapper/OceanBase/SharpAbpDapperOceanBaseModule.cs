@@ -28,7 +28,10 @@ namespace SharpAbp.Abp.Dapper.OceanBase
             {
                 options.TypeMappings.Add(new OceanBaseOracleGuidTypeMapping());
                 options.TypeMappings.Add(new OceanBaseMySqlGuidTypeMapping());
+                options.TypeMappings.Add(new OceanBaseCharTypeMapping());
                 options.TypeMappings.Add(new OceanBaseDecimalTypeMapping());
+                options.TypeMappings.Add(new OceanBaseIntervalTypeMapping());
+                options.TypeMappings.Add(new OceanBaseMySqlDateTimeOffsetTypeMapping());
                 options.TypeMappings.Add(new OceanBaseTimestampTypeMapping());
                 options.TypeMappings.Add(new OceanBaseTimestampWithTimeZoneTypeMapping());
             });
