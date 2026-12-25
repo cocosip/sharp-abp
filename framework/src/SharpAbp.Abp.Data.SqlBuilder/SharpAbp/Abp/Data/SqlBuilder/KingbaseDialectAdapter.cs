@@ -6,12 +6,31 @@ namespace SharpAbp.Abp.Data.SqlBuilder
 {
     /// <summary>
     /// Database dialect adapter for Kingbase database.
-    /// Kingbase is PostgreSQL-compatible by default; identifiers use double quotes.
+    /// Kingbase supports PostgreSQL/Oracle/MySQL/SQL Server compatibility modes; identifiers
+    /// are quoted according to the mode of the given connection.
     /// </summary>
     [ExposeKeyedService<IDatabaseDialectAdapter>(DatabaseProvider.Kingbase)]
     public class KingbaseDialectAdapter : IDatabaseDialectAdapter, ITransientDependency
     {
+        protected IKingbaseDatabaseModeDetector ModeDetector { get; }
+
+        public KingbaseDialectAdapter(IKingbaseDatabaseModeDetector modeDetector)
+        {
+            ModeDetector = modeDetector;
+        }
+
         public virtual DatabaseProvider DatabaseProvider => DatabaseProvider.Kingbase;
+
+        private (string open, string close) GetQuotes(IDbConnection dbConnection)
+        {
+            var mode = ModeDetector.DetectMode(dbConnection);
+            return mode switch
+            {
+                KingbaseDatabaseMode.MySql => ("`", "`"),
+                KingbaseDatabaseMode.SqlServer => ("[", "]"),
+                _ => ("\"", "\"")
+            };
+        }
 
         public virtual string? NormalizeTableName(IDbConnection dbConnection, string? dbSchema, string? dbTablePrefix, string? tableName)
         {
@@ -37,13 +56,14 @@ namespace SharpAbp.Abp.Data.SqlBuilder
                 finalTableName = $"{dbTablePrefix}{actualTableName}";
             }
 
+            var (o, c) = GetQuotes(dbConnection);
             if (!actualSchema.IsNullOrWhiteSpace())
             {
-                return $"\"{actualSchema}\".\"{finalTableName}\"";
+                return $"{o}{actualSchema}{c}.{o}{finalTableName}{c}";
             }
             else
             {
-                return $"\"{finalTableName}\"";
+                return $"{o}{finalTableName}{c}";
             }
         }
 
@@ -52,7 +72,8 @@ namespace SharpAbp.Abp.Data.SqlBuilder
             if (columnName.IsNullOrWhiteSpace())
                 return columnName;
 
-            return $"\"{columnName}\"";
+            var (o, c) = GetQuotes(dbConnection);
+            return $"{o}{columnName}{c}";
         }
 
         public virtual string? NormalizeParameterName(IDbConnection dbConnection, string? parameterName)
@@ -60,6 +81,15 @@ namespace SharpAbp.Abp.Data.SqlBuilder
             if (parameterName.IsNullOrWhiteSpace())
                 return parameterName;
 
+            var mode = ModeDetector.DetectMode(dbConnection);
+            if (mode == KingbaseDatabaseMode.SqlServer)
+            {
+                return parameterName.StartsWith("@") ? parameterName : $"@{parameterName}";
+            }
+            if (mode == KingbaseDatabaseMode.Oracle)
+            {
+                return parameterName.StartsWith(":") ? parameterName : $":{parameterName}";
+            }
             return parameterName.StartsWith("@") ? parameterName : $"@{parameterName}";
         }
     }
