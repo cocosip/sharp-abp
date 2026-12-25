@@ -25,6 +25,7 @@
     <Project Path="src/SharpAbp.Abp.Dapper.Oracle/SharpAbp.Abp.Dapper.Oracle.csproj" />
     <Project Path="src/SharpAbp.Abp.Dapper.PostgreSql/SharpAbp.Abp.Dapper.PostgreSql.csproj" />
     <Project Path="src/SharpAbp.Abp.Dapper/SharpAbp.Abp.Dapper.csproj" />
+    <Project Path="src/SharpAbp.Abp.Dapper.DM/SharpAbp.Abp.Dapper.DM.csproj" />
     <Project Path="src/SharpAbp.Abp.Data.SqlBuilder.DM/SharpAbp.Abp.Data.SqlBuilder.DM.csproj" />
     <Project Path="src/SharpAbp.Abp.Data.SqlBuilder.OceanBase/SharpAbp.Abp.Data.SqlBuilder.OceanBase.csproj" />
     <Project Path="src/SharpAbp.Abp.Data.SqlBuilder/SharpAbp.Abp.Data.SqlBuilder.csproj" />

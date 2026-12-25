@@ -132,6 +132,7 @@
 		<PackageVersion Include="Sharp.DM.EntityFrameworkCore" Version="[10.0.1,)" />
 		<PackageVersion Include="Sharp.OceanBase.EntityFrameworkCore" Version="[10.0.2,11.0.0)" />
 		<PackageVersion Include="Devart.Data.Oracle.EFCore" Version="[11.3.268.10,)" />
+		<PackageVersion Include="Dm.DmProvider" Version="[8.3.1.47463,)" />
 		<PackageVersion Include="DotNetCore.EntityFrameworkCore.GaussDB" Version="[10.0.1,)" />
 		<PackageVersion Include="Sharp.Kingbase.EntityFrameworkCore" Version="[10.0.0,11.0.0)" />
 		<PackageVersion Include="Sharp.OpenGauss.EntityFrameworkCore" Version="[10.0.0,11.0.0)" />
