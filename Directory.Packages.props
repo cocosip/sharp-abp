@@ -154,7 +154,7 @@
 		<PackageVersion Include="Minio" Version="7.0.0" />
 		<PackageVersion Include="NSubstitute" Version="6.2.0" />
 		<PackageVersion Include="OceanBaseConnector" Version="[0.5.1,)" />
-		<PackageVersion Include="KingbaseConnector" Version="[0.2.0,)" />
+		<PackageVersion Include="KingbaseConnector" Version="[0.2.1,)" />
 		<PackageVersion Include="OpenGaussConnector" Version="[0.2.2,)" />
 		<PackageVersion Include="OpenTelemetry" Version="1.20.1" />
 		<PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.20.1" />
