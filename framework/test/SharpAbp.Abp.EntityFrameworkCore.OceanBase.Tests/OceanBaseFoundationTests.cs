@@ -48,7 +48,7 @@ public class OceanBaseConfigurationTests
         using var dbContext = new DbContext(context.DbContextOptions.Options);
         Assert.True(dbContext.Database.IsOceanBase());
         var native = new OceanBaseConnectionStringBuilder(dbContext.Database.GetDbConnection().ConnectionString);
-        Assert.Equal(mode.ToString(), native.ExpectedMode.ToString());
+        Assert.Equal(mode.ToString(), native.CompatibilityMode.ToString());
     }
 
     [Theory]
@@ -149,8 +149,8 @@ public class OceanBaseModuleTests : AbpIntegratedTest<OceanBaseFoundationTestMod
         var mysql = await GetRequiredService<IDbContextProvider<MySqlTestDbContext>>().GetDbContextAsync();
         var oracle = await GetRequiredService<IDbContextProvider<OracleTestDbContext>>().GetDbContextAsync();
 
-        Assert.Equal("MySql", new OceanBaseConnectionStringBuilder(mysql.Database.GetDbConnection().ConnectionString).ExpectedMode.ToString());
-        Assert.Equal("Oracle", new OceanBaseConnectionStringBuilder(oracle.Database.GetDbConnection().ConnectionString).ExpectedMode.ToString());
+        Assert.Equal("MySql", new OceanBaseConnectionStringBuilder(mysql.Database.GetDbConnection().ConnectionString).CompatibilityMode.ToString());
+        Assert.Equal("Oracle", new OceanBaseConnectionStringBuilder(oracle.Database.GetDbConnection().ConnectionString).CompatibilityMode.ToString());
         AssertColumns(mysql, "LONGTEXT", "LONGTEXT", "LONGBLOB", "VARCHAR(120)");
         AssertColumns(oracle, "NCLOB", "CLOB", "BLOB", "VARCHAR2(120 CHAR)");
         AssertColumns(mysql, "LONGTEXT", "LONGTEXT", "LONGBLOB", "VARCHAR(120)");

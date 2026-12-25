@@ -17,14 +17,14 @@ namespace SharpAbp.Abp.DbConnections
         [InlineData("Oracle")]
         public async Task Creator_Preserves_Connection_Settings_And_Does_Not_Open(string mode)
         {
-            var connectionString = $"Server=localhost;Port=2881;User ID=app;Database=appdb;ExpectedMode={mode}";
+            var connectionString = $"Server=localhost;Port=2881;User ID=app;Database=appdb;CompatibilityMode={mode}";
             using var connection = await GetRequiredService<IDbConnectionCreateService>().CreateAsync(
                 new DbConnectionInfo(DatabaseProvider.OceanBase, connectionString));
 
             Assert.IsType<OceanBaseConnection>(connection);
             Assert.Equal(ConnectionState.Closed, connection.State);
             var settings = new OceanBaseConnectionStringBuilder(connection.ConnectionString);
-            Assert.Equal(mode, settings.ExpectedMode.ToString());
+            Assert.Equal(mode, settings.CompatibilityMode.ToString());
             Assert.Equal("appdb", settings.Database);
         }
 

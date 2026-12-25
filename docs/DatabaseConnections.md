@@ -42,7 +42,7 @@ uses OceanBaseConnector directly and does not require the OceanBase EF Core adap
     "DbConnections": {
       "OceanBaseReporting": {
         "DatabaseProvider": "OceanBase",
-        "ConnectionString": "Server=localhost;Port=2881;User ID=app;Password=****;Database=reports;ExpectedMode=MySql"
+        "ConnectionString": "Server=localhost;Port=2881;User ID=app;Password=****;Database=reports;CompatibilityMode=MySql"
       }
     }
   }
@@ -51,8 +51,8 @@ uses OceanBaseConnector directly and does not require the OceanBase EF Core adap
 
 Bind the configuration using the same `AbpDbConnectionsOptions.Configure` call below, then use
 `IDbConnectionFactory.GetDbConnectionAsync("OceanBaseReporting")`. The returned `OceanBaseConnection` is closed;
-the caller opens and disposes it. The Connector detects the tenant mode when opening. `ExpectedMode=MySql` or
-`ExpectedMode=Oracle` can constrain the expected mode through the connection string. No DTO or connection factory
+the caller opens and disposes it. The Connector detects the tenant mode when opening. `CompatibilityMode=MySql` or
+`CompatibilityMode=Oracle` can constrain the expected mode through the connection string. No DTO or connection factory
 interface changes are required. EF Core configuration still selects its compatibility mode explicitly.
 
 ### Configuration

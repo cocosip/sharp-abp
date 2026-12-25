@@ -18,8 +18,7 @@
 
 		<PackageReference Include="Volo.Abp.Autofac" />
 		<PackageReference Include="Volo.Abp.TestBase" />
-		<!-- Match the existing Oracle.Devart adapter's minimum relational patch. -->
-		<PackageReference Include="Microsoft.EntityFrameworkCore.Relational" VersionOverride="$(DevartEfCoreRelationalPackageVersion)" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
 	</ItemGroup>
 
 	<ItemGroup>

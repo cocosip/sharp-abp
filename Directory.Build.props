@@ -7,15 +7,15 @@
 		<!-- Keep references outside a module solution in the requested build configuration. -->
 		<ShouldUnsetParentConfigurationAndPlatform>false</ShouldUnsetParentConfigurationAndPlatform>
 		<!--Microsoft-->
-		<MicrosoftPackageVersion>[10.0.11,)</MicrosoftPackageVersion>
+		<MicrosoftPackageVersion>[10.0.16,)</MicrosoftPackageVersion>
 		<!--EfCore-->
-		<EfCorePackageVersion>[10.0.11,)</EfCorePackageVersion>
+		<EfCorePackageVersion>[10.0.16,)</EfCorePackageVersion>
 		<!--Volo ABP packages-->
 		<VoloAbpPackageVersion>[10.7.1,)</VoloAbpPackageVersion>
 		<!--FreeSql package-->
 		<FreeSqlPackageVersion>[3.5.312,)</FreeSqlPackageVersion>
 		<!--Masstransit package-->
-		<MassTransitPackageVersion>[9.2.6,)</MassTransitPackageVersion>
+		<MassTransitPackageVersion>[9.3.1,)</MassTransitPackageVersion>
 	</PropertyGroup>
 
 	<PropertyGroup>
