@@ -9,7 +9,7 @@ An enterprise-grade extension module collection based on ABP vNext framework, co
 - **Framework**: 75 core framework packages providing infrastructure support
 - **Modules**: 11 business modules providing complete enterprise-grade functionality
 
-See [Testing and coverage](docs/Testing.md) for ABP test conventions and the repository coverage check.
+See the [documentation index](docs/README.md) for framework guides, business module guides, and the [testing and coverage guide](docs/Testing.md).
 
 ## Key Features
 
