@@ -16,10 +16,20 @@ namespace SharpAbp.Abp.OperationRateLimiting.RealInfrastructure
     {
         public static async Task<int> Main(string[] args)
         {
-            if (args.Length != 3 || args[0] != "--operation-worker")
+            if (args.Length == 3 && args[0] == "--operation-worker")
             {
-                return 0;
+                return await RunWorkerAsync(args);
             }
+            if (Array.Exists(args, arg => arg == "--server" || arg == "--internal-msbuild-node"))
+            {
+                return await global::Xunit.MicrosoftTestingPlatform.TestPlatformTestFramework.RunAsync(
+                    args, global::SelfRegisteredExtensions.AddSelfRegisteredExtensions);
+            }
+            return await global::Xunit.Runner.InProc.SystemConsole.ConsoleRunner.Run(args);
+        }
+
+        private static async Task<int> RunWorkerAsync(string[] args)
+        {
             try
             {
                 using (var application = AbpApplicationFactory.Create<RedisAcceptanceModule>(options => options.UseAutofac()))

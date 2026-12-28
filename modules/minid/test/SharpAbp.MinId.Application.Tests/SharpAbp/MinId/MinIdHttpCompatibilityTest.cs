@@ -38,7 +38,7 @@ public class MinIdHttpCompatibilityTest : IAsyncLifetime
     private string _hostAccessToken;
     private readonly List<(string Url, string Authorization, string Body)> _lookupRequests = new();
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         var builder = WebApplication.CreateBuilder();
         builder.Host.UseAutofac();
@@ -126,7 +126,7 @@ public class MinIdHttpCompatibilityTest : IAsyncLifetime
         Assert.Equal("minidsecret", dtoResult.Token);
     }
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         _clientApplication?.Dispose();
         _client?.Dispose();

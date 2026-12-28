@@ -97,7 +97,7 @@ def main():
         parser.error("threshold must be between 0 and 100")
     paths = sorted(args.results.rglob("coverage.json"))
     if not paths:
-        parser.error("No Coverlet coverage.json files found; use coverage.runsettings")
+        parser.error("No Coverlet coverage.json files found; use scripts/Test-Coverage.ps1")
     symbols_path = args.results / "symbols.json"
     symbols = json.loads(symbols_path.read_text(encoding="utf-8-sig")) if symbols_path.exists() else {}
     summary = summarize(merge_reports(paths), production_projects(args.repo.resolve()), args.threshold,

@@ -1,14 +1,21 @@
-﻿using Microsoft.AspNetCore.Builder;
+using System.Linq;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Hosting;
 using SharpAbp.Abp.AspNetCore;
 using Volo.Abp.AspNetCore.TestBase;
 
+if (args.Any(arg => arg == "--server" || arg == "--internal-msbuild-node"))
+{
+    return await global::Xunit.MicrosoftTestingPlatform.TestPlatformTestFramework.RunAsync(
+        args, global::SelfRegisteredExtensions.AddSelfRegisteredExtensions);
+}
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
     EnvironmentName = Environments.Staging
 });
 
 await builder.RunAbpModuleAsync<SharpAbpAspNetCoreTestModule>();
+return 0;
 
 public partial class Program
 {

@@ -54,10 +54,12 @@ The default results folder is new for each run. An explicitly selected
 
 ## Coverage accounting
 
-`common.test.props` supplies the centrally versioned Coverlet collector to every test
-project. `coverage.runsettings` includes all SharpAbp production assemblies, including
-auto-properties and generated Razor/mapping source where the collector exposes sequence
-points. Only test assemblies are filtered out.
+`global.json` selects Microsoft.Testing.Platform for `dotnet test`. `common.test.props`
+supplies the centrally versioned xUnit.net v3 and Coverlet MTP packages to every test
+project. `Test-Coverage.ps1` passes the Coverlet include/exclude filters on the command
+line so all SharpAbp production assemblies, including auto-properties and generated
+Razor/mapping source where the collector exposes sequence points, are measured. Only
+test assemblies are filtered out.
 
 The runner builds the solutions listed in `solutions.txt`, discovers all test projects
 under `framework/test` and `modules/*/test`, and records TRX, Coverlet JSON and Cobertura

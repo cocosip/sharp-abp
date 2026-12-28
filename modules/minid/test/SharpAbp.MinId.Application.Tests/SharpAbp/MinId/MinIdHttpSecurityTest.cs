@@ -26,7 +26,7 @@ public class MinIdHttpSecurityTest : IAsyncLifetime
     private WebApplication _application;
     private HttpClient _client;
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         _generator.NextIdAsync("orders").Returns(42L);
         _generator.NextIdAsync("orders", 3).Returns(new List<long> { 42, 43, 44 });
@@ -47,7 +47,7 @@ public class MinIdHttpSecurityTest : IAsyncLifetime
         _client = new HttpClient(new HttpClientHandler { UseProxy = false }) { BaseAddress = new Uri(_application.Urls.Single()) };
     }
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         _client?.Dispose();
         if (_application != null) { await _application.DisposeAsync(); }

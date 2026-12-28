@@ -179,9 +179,9 @@
 		<PackageVersion Include="System.Threading.Channels" Version="$(MicrosoftPackageVersion)" />
 		<PackageVersion Include="System.Threading.RateLimiting" Version="$(MicrosoftPackageVersion)" />
 		<PackageVersion Include="Moq" Version="4.21.0" />
-		<PackageVersion Include="xunit" Version="2.9.3" />
+		<PackageVersion Include="xunit.v3" Version="4.0.4" />
 		<PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
-		<PackageVersion Include="coverlet.collector" Version="10.1.1" />
+		<PackageVersion Include="coverlet.MTP" Version="10.1.1" />
 		<PackageVersion Include="ConfigureAwait.Fody" Version="3.4.1" />
 		<PackageVersion Include="Fody" Version="6.9.3" />
 		<PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />

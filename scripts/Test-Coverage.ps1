@@ -64,26 +64,28 @@ try {
         }
     }
     $symbolInventory | ConvertTo-Json | Set-Content (Join-Path $resultsPath 'symbols.json')
-    [xml]$inventorySettings = Get-Content coverage.runsettings -Raw
-    $includeDirectory = $inventorySettings.CreateElement('IncludeDirectory')
-    $includeDirectory.InnerText = $inventoryPath
-    $inventorySettings.RunSettings.DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.AppendChild($includeDirectory) | Out-Null
-    $inventorySettingsPath = Join-Path $resultsPath 'inventory.runsettings'
-    $inventorySettings.Save($inventorySettingsPath)
 
     $failedProjects = @()
-    $settingsPath = $inventorySettingsPath
     foreach ($project in $testProjects) {
         Write-Host "Testing $($project.BaseName)"
         $suiteResultsPath = Join-Path $resultsPath $project.BaseName
         & dotnet test $project.FullName -c $Configuration --no-build `
-            --settings $settingsPath --collect 'XPlat Code Coverage' `
             --results-directory $suiteResultsPath `
-            --logger 'trx;LogFileName=tests.trx'
+            --coverlet --coverlet-include '[SharpAbp.*]*' `
+            --coverlet-exclude '[*.Tests]*,[*.AllTests]*,[*.TestBase]*' `
+            --coverlet-exclude-assemblies-without-sources MissingAll `
+            --coverlet-include-directory $inventoryPath `
+            --report-xunit-trx --report-xunit-trx-filename tests.trx
         $testExitCode = $LASTEXITCODE
-        $coverageFiles = @(Get-ChildItem -LiteralPath $suiteResultsPath -Recurse -Filter coverage.json -ErrorAction SilentlyContinue)
+        $coverageFiles = @(Get-ChildItem -LiteralPath $suiteResultsPath -Filter 'coverage.*.json' -ErrorAction SilentlyContinue)
+        if ($coverageFiles.Count -eq 1) {
+            Move-Item -LiteralPath $coverageFiles[0].FullName -Destination (Join-Path $suiteResultsPath 'coverage.json') -Force
+        }
+        $coberturaFiles = @(Get-ChildItem -LiteralPath $suiteResultsPath -Filter 'coverage.cobertura.*.xml' -ErrorAction SilentlyContinue)
+        if ($coberturaFiles.Count -eq 1) {
+            Move-Item -LiteralPath $coberturaFiles[0].FullName -Destination (Join-Path $suiteResultsPath 'coverage.cobertura.xml') -Force
+        }
         if ($testExitCode -ne 0 -or -not $coverageFiles.Count) { $failedProjects += $project.BaseName }
-        $settingsPath = 'coverage.runsettings'
     }
 
     $reportArguments = @('scripts/coverage_report.py', $resultsPath)

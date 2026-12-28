@@ -10,7 +10,7 @@
 	<ItemGroup>
 		<PackageReference Include="Microsoft.NET.Test.Sdk" />
 		<PackageReference Include="Moq" />
-		<PackageReference Include="xunit" />
+		<PackageReference Include="xunit.v3" />
 		<PackageReference Include="xunit.runner.visualstudio">
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -26,6 +26,8 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\src\SharpAbp.Abp.EntityFrameworkCore\SharpAbp.Abp.EntityFrameworkCore.csproj" />
+		<!-- Coverage inventory resolves Kingbase-only NuGet dependencies through a test project reference. -->
+		<ProjectReference Include="..\..\src\SharpAbp.Abp.EntityFrameworkCore.Kingbase\SharpAbp.Abp.EntityFrameworkCore.Kingbase.csproj" />
 	</ItemGroup>
 
 </Project>

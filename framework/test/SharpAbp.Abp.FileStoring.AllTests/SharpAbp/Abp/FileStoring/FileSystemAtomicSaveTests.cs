@@ -181,8 +181,8 @@ namespace SharpAbp.Abp.FileStoring
             }
             using var first = new ControlledCopyStream(Pause, "first-content");
             using var second = new ControlledCopyStream(Pause, "second-content");
-            var firstSave = Record.ExceptionAsync(() => _provider.SaveAsync(Args(first)));
-            var secondSave = Record.ExceptionAsync(() => _provider.SaveAsync(Args(second)));
+            var firstSave = Record.ExceptionAsync(() => _provider.SaveAsync(Args(first))).AsTask();
+            var secondSave = Record.ExceptionAsync(() => _provider.SaveAsync(Args(second))).AsTask();
             try
             {
                 Assert.True(await entered.WaitAsync(TimeSpan.FromSeconds(10)));
