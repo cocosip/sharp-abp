@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Polly;
 using System;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.IO;
@@ -12,6 +13,11 @@ namespace SharpAbp.Abp.FileStoring.FileSystem
     [ExposeKeyedService<IFileProvider>(FileSystemFileProviderConfigurationNames.ProviderName)]
     public class FileSystemFileProvider : FileProviderBase, ITransientDependency
     {
+        private const int UnixFileExistsErrorCode = 17; // EEXIST on Unix
+
+        [DllImport("libc", EntryPoint = "link", SetLastError = true)]
+        private static extern int Link(string oldPath, string newPath);
+
         protected ILogger Logger { get; }
         protected IFilePathCalculator FilePathCalculator { get; }
         public FileSystemFileProvider(
@@ -68,6 +74,10 @@ namespace SharpAbp.Abp.FileStoring.FileSystem
                     {
                         File.Replace(stagingPath, filePath, null);
                     }
+                    else if (!args.OverrideExisting)
+                    {
+                        PublishNewFile(stagingPath, filePath, alreadyExistsMessage);
+                    }
                     else
                     {
                         try
@@ -76,10 +86,6 @@ namespace SharpAbp.Abp.FileStoring.FileSystem
                         }
                         catch (IOException) when (File.Exists(filePath))
                         {
-                            if (!args.OverrideExisting)
-                            {
-                                throw new FileAlreadyExistsException(alreadyExistsMessage);
-                            }
                             File.Replace(stagingPath, filePath, null);
                         }
                     }
@@ -235,6 +241,32 @@ namespace SharpAbp.Abp.FileStoring.FileSystem
             return Task.FromResult(File.Exists(filePath));
         }
 
+        private static void PublishNewFile(string stagingPath, string filePath, string alreadyExistsMessage)
+        {
+            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            {
+                // File.Move checks that the destination does not exist before renaming, so two concurrent
+                // creates can both pass the check on Unix. A hard link fails atomically with EEXIST instead.
+                if (Link(stagingPath, filePath) == 0)
+                {
+                    return;
+                }
+
+                if (Marshal.GetLastWin32Error() == UnixFileExistsErrorCode || File.Exists(filePath))
+                {
+                    throw new FileAlreadyExistsException(alreadyExistsMessage);
+                }
+            }
+
+            try
+            {
+                File.Move(stagingPath, filePath);
+            }
+            catch (IOException) when (File.Exists(filePath))
+            {
+                throw new FileAlreadyExistsException(alreadyExistsMessage);
+            }
+        }
 
         protected virtual string BuildAccessUrl(FileSystemFileProviderConfiguration configuration, string relativePath)
         {
