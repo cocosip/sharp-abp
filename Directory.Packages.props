@@ -136,7 +136,7 @@
 		<PackageVersion Include="DotNetCore.EntityFrameworkCore.GaussDB" Version="[10.0.1,)" />
 		<PackageVersion Include="Sharp.Kingbase.EntityFrameworkCore" Version="[10.0.1,11.0.0)" />
 		<PackageVersion Include="Sharp.OpenGauss.EntityFrameworkCore" Version="[10.0.1,11.0.0)" />
-		<PackageVersion Include="Asp.Versioning.Mvc.ApiExplorer" Version="10.2.1" />
+		<PackageVersion Include="Asp.Versioning.Mvc.ApiExplorer" Version="10.2.3" />
 		<PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="$(EfCorePackageVersion)" />
 		<PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(EfCorePackageVersion)" />
 		<PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="$(EfCorePackageVersion)" />

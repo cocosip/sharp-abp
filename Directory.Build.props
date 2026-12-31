@@ -15,7 +15,7 @@
 		<!--FreeSql package-->
 		<FreeSqlPackageVersion>[3.5.312,)</FreeSqlPackageVersion>
 		<!--Masstransit package-->
-		<MassTransitPackageVersion>[9.3.1,)</MassTransitPackageVersion>
+		<MassTransitPackageVersion>[9.3.2,)</MassTransitPackageVersion>
 	</PropertyGroup>
 
 	<PropertyGroup>
