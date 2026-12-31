@@ -25,10 +25,10 @@ public class CryptoVaultRandomSelectionRaceTest : AbpIntegratedTest<CryptoVaultR
         var repository = GetRequiredService<IRSACredsRepository>();
         using var unitOfWork = GetRequiredService<IUnitOfWorkManager>().Begin();
         var expected = new RSACreds(Guid.NewGuid(), "remaining", 1, 2048, "public", "private", "pass", "salt", "test");
-        await repository.InsertAsync(expected, autoSave: true);
+        await repository.InsertAsync(expected, autoSave: true, cancellationToken: TestContext.Current.CancellationToken);
         GetRequiredService<EmptyOffsetResultInterceptor>().SuppressNextOffsetQuery = true;
 
-        var result = await repository.GetRandomAsync(sourceType: 1, size: 2048);
+        var result = await repository.GetRandomAsync(sourceType: 1, size: 2048, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.NotNull(result);
         Assert.Equal(expected.Id, result.Id);
@@ -41,10 +41,10 @@ public class CryptoVaultRandomSelectionRaceTest : AbpIntegratedTest<CryptoVaultR
         var repository = GetRequiredService<ISM2CredsRepository>();
         using var unitOfWork = GetRequiredService<IUnitOfWorkManager>().Begin();
         var expected = new SM2Creds(Guid.NewGuid(), "remaining", 1, "sm2p256v1", "public", "private", "pass", "salt", "test");
-        await repository.InsertAsync(expected, autoSave: true);
+        await repository.InsertAsync(expected, autoSave: true, cancellationToken: TestContext.Current.CancellationToken);
         GetRequiredService<EmptyOffsetResultInterceptor>().SuppressNextOffsetQuery = true;
 
-        var result = await repository.GetRandomAsync(sourceType: 1, curve: "sm2p256v1");
+        var result = await repository.GetRandomAsync(sourceType: 1, curve: "sm2p256v1", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.NotNull(result);
         Assert.Equal(expected.Id, result.Id);

@@ -30,7 +30,7 @@ public class TenantGroupScopeTest
                     Assert.Equal(innerId, current.GetId());
                 }
                 Assert.Equal(outerId, current.GetId());
-            });
+            }, TestContext.Current.CancellationToken);
             Assert.Equal(outerId, current.GetId());
             using (current.Change(null))
             {

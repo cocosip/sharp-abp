@@ -29,8 +29,8 @@ namespace SharpAbp.Abp.MassTransit
             var message = new TestMessage { Content = "Kafka test message" };
 
             // Act
-            await kafkaService.ProduceAsync("test-key", message);
-            await kafkaService.ProduceStringKeyAsync(message);
+            await kafkaService.ProduceAsync("test-key", message, TestContext.Current.CancellationToken);
+            await kafkaService.ProduceStringKeyAsync(message, TestContext.Current.CancellationToken);
 
             // Assert
             Assert.Equal(2, testKafkaService.ProducedMessages.Count);
@@ -58,8 +58,8 @@ namespace SharpAbp.Abp.MassTransit
             var message = new TestMessage { Content = "RabbitMQ test message" };
 
             // Act
-            await rabbitMqService.PublishAsync(message);
-            await rabbitMqService.SendAsync("test-uri", message);
+            await rabbitMqService.PublishAsync(message, TestContext.Current.CancellationToken);
+            await rabbitMqService.SendAsync("test-uri", message, TestContext.Current.CancellationToken);
 
             // Assert
             Assert.Single(testRabbitMqService.PublishedMessages);
@@ -87,8 +87,8 @@ namespace SharpAbp.Abp.MassTransit
             var message = new TestMessage { Content = "ActiveMQ test message" };
 
             // Act
-            await activeMqService.PublishAsync(message);
-            await activeMqService.SendAsync("test-uri", message);
+            await activeMqService.PublishAsync(message, TestContext.Current.CancellationToken);
+            await activeMqService.SendAsync("test-uri", message, TestContext.Current.CancellationToken);
 
             // Assert
             Assert.Single(testActiveMqService.PublishedMessages);
@@ -210,9 +210,9 @@ namespace SharpAbp.Abp.MassTransit
             var message = new TestMessage { Content = "Test message for clearing" };
 
             // Act - Produce some messages
-            await kafkaService!.ProduceAsync("key", message);
-            await rabbitMqService!.PublishAsync(message);
-            await activeMqService!.PublishAsync(message);
+            await kafkaService!.ProduceAsync("key", message, TestContext.Current.CancellationToken);
+            await rabbitMqService!.PublishAsync(message, TestContext.Current.CancellationToken);
+            await activeMqService!.PublishAsync(message, TestContext.Current.CancellationToken);
 
             // Verify messages exist
             Assert.Single(kafkaService.ProducedMessages);

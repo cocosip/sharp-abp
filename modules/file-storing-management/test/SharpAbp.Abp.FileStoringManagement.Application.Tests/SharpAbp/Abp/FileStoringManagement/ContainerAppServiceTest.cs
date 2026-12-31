@@ -40,12 +40,12 @@ namespace SharpAbp.Abp.FileStoringManagement
 
             using (GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true))
             {
-                await repository.InsertAsync(container, autoSave: true);
-                Assert.Equal(container.Id, (await cacheManager.GetAsync("uncommitted")).Id);
-                Assert.Null(await cache.GetAsync(key));
+                await repository.InsertAsync(container, autoSave: true, cancellationToken: TestContext.Current.CancellationToken);
+                Assert.Equal(container.Id, (await cacheManager.GetAsync("uncommitted", TestContext.Current.CancellationToken)).Id);
+                Assert.Null(await cache.GetAsync(key, token: TestContext.Current.CancellationToken));
             }
 
-            Assert.Null(await cacheManager.GetAsync("uncommitted"));
+            Assert.Null(await cacheManager.GetAsync("uncommitted", TestContext.Current.CancellationToken));
         }
 
         [Fact]
@@ -57,7 +57,7 @@ namespace SharpAbp.Abp.FileStoringManagement
             var key = FileStoringContainerCacheItem.CalculateCacheKey(tenantId, "shared");
             using (_currentTenant.Change(tenantId))
             {
-                await cache.SetAsync(key, new FileStoringContainerCacheItem { Name = "shared", TenantId = tenantId });
+                await cache.SetAsync(key, new FileStoringContainerCacheItem { Name = "shared", TenantId = tenantId }, token: TestContext.Current.CancellationToken);
             }
 
             using (_currentTenant.Change(Guid.NewGuid()))
@@ -65,12 +65,12 @@ namespace SharpAbp.Abp.FileStoringManagement
             {
                 await new FileStoringHandler(_currentTenant, cacheManager).HandleEventAsync(
                     new FileStoringContainerUpdatedEto { TenantId = tenantId, OldName = "shared", Name = "renamed" });
-                await uow.CompleteAsync();
+                await uow.CompleteAsync(TestContext.Current.CancellationToken);
             }
 
             using (_currentTenant.Change(tenantId))
             {
-                Assert.Null(await cache.GetAsync(key));
+                Assert.Null(await cache.GetAsync(key, token: TestContext.Current.CancellationToken));
             }
         }
 
@@ -83,25 +83,25 @@ namespace SharpAbp.Abp.FileStoringManagement
 
             using (_currentTenant.Change(tenantId))
             {
-                Assert.Equal(host.Id, (await cache.GetAsync("shared")).Id);
+                Assert.Equal(host.Id, (await cache.GetAsync("shared", TestContext.Current.CancellationToken)).Id);
             }
 
             await _containerAppService.UpdateAsync(host.Id, FileSystemContainer("shared", "Updated host"));
             using (_currentTenant.Change(tenantId))
             {
-                Assert.Equal("Updated host", (await cache.GetAsync("shared")).Title);
+                Assert.Equal("Updated host", (await cache.GetAsync("shared", TestContext.Current.CancellationToken)).Title);
                 var tenant = await _containerAppService.CreateAsync(FileSystemContainer("shared", "Tenant"));
-                Assert.Equal(tenant.Id, (await cache.GetAsync("shared")).Id);
+                Assert.Equal(tenant.Id, (await cache.GetAsync("shared", TestContext.Current.CancellationToken)).Id);
 
                 await _containerAppService.UpdateAsync(tenant.Id, FileSystemContainer("renamed", "Renamed tenant"));
-                Assert.Equal(host.Id, (await cache.GetAsync("shared")).Id);
-                Assert.Equal(tenant.Id, (await cache.GetAsync("renamed")).Id);
+                Assert.Equal(host.Id, (await cache.GetAsync("shared", TestContext.Current.CancellationToken)).Id);
+                Assert.Equal(tenant.Id, (await cache.GetAsync("renamed", TestContext.Current.CancellationToken)).Id);
             }
 
             await _containerAppService.DeleteAsync(host.Id);
             using (_currentTenant.Change(tenantId))
             {
-                Assert.Null(await cache.GetAsync("shared"));
+                Assert.Null(await cache.GetAsync("shared", TestContext.Current.CancellationToken));
             }
         }
 

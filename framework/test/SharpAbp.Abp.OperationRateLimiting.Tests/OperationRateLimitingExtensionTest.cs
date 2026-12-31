@@ -37,15 +37,15 @@ namespace SharpAbp.Abp.OperationRateLimiting
             using (var scope = services.CreateScope())
             {
                 var checker = scope.ServiceProvider.GetRequiredService<IOperationRateLimitingChecker>();
-                var error = await Assert.ThrowsAsync<OperationRateLimitExceededException>(() => checker.CheckAsync("race"));
+                var error = await Assert.ThrowsAsync<OperationRateLimitExceededException>(() => checker.CheckAsync("race", cancellationToken: TestContext.Current.CancellationToken));
                 Assert.Equal("second", error.RuleStatus.RuleName);
                 Assert.Equal(2, store.IncrementCalls);
-                var status = await checker.GetStatusAsync("race");
+                var status = await checker.GetStatusAsync("race", cancellationToken: TestContext.Current.CancellationToken);
                 Assert.All(status.RuleDetails, detail => Assert.Equal(1, detail.CurrentCount));
-                await Assert.ThrowsAsync<OperationRateLimitExceededException>(() => checker.CheckAsync("race"));
+                await Assert.ThrowsAsync<OperationRateLimitExceededException>(() => checker.CheckAsync("race", cancellationToken: TestContext.Current.CancellationToken));
                 Assert.Equal(2, store.IncrementCalls);
                 Assert.Equal("replacement-duration", error.Data["RetryDescription"]);
-                await checker.ResetAsync("race");
+                await checker.ResetAsync("race", cancellationToken: TestContext.Current.CancellationToken);
                 Assert.Equal(2, store.ResetCalls);
             }
         }
@@ -57,10 +57,10 @@ namespace SharpAbp.Abp.OperationRateLimiting
             using (var services = CreateServices(new SharpAbpOperationRateLimitingOptions { IsEnabled = false }, store))
             {
                 var checker = services.GetRequiredService<IOperationRateLimitingChecker>();
-                await checker.CheckAsync("unknown");
-                await checker.ResetAsync("unknown");
-                Assert.True(await checker.IsAllowedAsync("unknown"));
-                var status = await checker.GetStatusAsync("unknown");
+                await checker.CheckAsync("unknown", cancellationToken: TestContext.Current.CancellationToken);
+                await checker.ResetAsync("unknown", cancellationToken: TestContext.Current.CancellationToken);
+                Assert.True(await checker.IsAllowedAsync("unknown", cancellationToken: TestContext.Current.CancellationToken));
+                var status = await checker.GetStatusAsync("unknown", cancellationToken: TestContext.Current.CancellationToken);
                 Assert.False(status.IsEnabled);
                 Assert.True(status.IsAllowed);
                 Assert.Equal(int.MaxValue, status.MaxCount);
@@ -69,7 +69,7 @@ namespace SharpAbp.Abp.OperationRateLimiting
                 Assert.Null(status.RetryAfter);
                 Assert.Empty(status.RuleDetails);
                 Assert.Equal(0, store.IncrementCalls);
-                await Assert.ThrowsAsync<OperationRateLimitingConfigurationException>(() => checker.CheckAsync(" "));
+                await Assert.ThrowsAsync<OperationRateLimitingConfigurationException>(() => checker.CheckAsync(" ", cancellationToken: TestContext.Current.CancellationToken));
             }
         }
 
@@ -80,7 +80,7 @@ namespace SharpAbp.Abp.OperationRateLimiting
             using (var services = CreateServices(new SharpAbpOperationRateLimitingOptions(), store))
             {
                 var checker = services.GetRequiredService<IOperationRateLimitingChecker>();
-                await checker.CheckAsync("single");
+                await checker.CheckAsync("single", cancellationToken: TestContext.Current.CancellationToken);
                 Assert.Equal(0, store.GetCalls);
                 Assert.Equal(1, store.IncrementCalls);
             }
@@ -93,7 +93,7 @@ namespace SharpAbp.Abp.OperationRateLimiting
             using (var services = CreateServices(new SharpAbpOperationRateLimitingOptions(), store))
             {
                 var checker = services.GetRequiredService<IOperationRateLimitingChecker>();
-                await checker.CheckAsync("parallel");
+                await checker.CheckAsync("parallel", cancellationToken: TestContext.Current.CancellationToken);
                 Assert.True(store.MaxConcurrentGets >= 2);
             }
         }
@@ -106,15 +106,15 @@ namespace SharpAbp.Abp.OperationRateLimiting
             {
                 var checker = scope.ServiceProvider.GetRequiredService<IOperationRateLimitingChecker>();
                 var rule = scope.ServiceProvider.GetRequiredService<CustomRule>();
-                Assert.True(await checker.IsAllowedAsync("custom"));
-                await checker.CheckAsync("custom");
-                Assert.False((await checker.GetStatusAsync("custom")).IsAllowed);
+                Assert.True(await checker.IsAllowedAsync("custom", cancellationToken: TestContext.Current.CancellationToken));
+                await checker.CheckAsync("custom", cancellationToken: TestContext.Current.CancellationToken);
+                Assert.False((await checker.GetStatusAsync("custom", cancellationToken: TestContext.Current.CancellationToken)).IsAllowed);
                 Assert.Equal(1, rule.Count);
-                await checker.ResetAsync("custom");
+                await checker.ResetAsync("custom", cancellationToken: TestContext.Current.CancellationToken);
                 Assert.Equal(0, rule.Count);
                 using (var another = services.CreateScope())
                 {
-                    Assert.True(await another.ServiceProvider.GetRequiredService<IOperationRateLimitingChecker>().IsAllowedAsync("custom"));
+                    Assert.True(await another.ServiceProvider.GetRequiredService<IOperationRateLimitingChecker>().IsAllowedAsync("custom", cancellationToken: TestContext.Current.CancellationToken));
                 }
             }
         }
@@ -126,10 +126,10 @@ namespace SharpAbp.Abp.OperationRateLimiting
             using (var services = CreateServices(new SharpAbpOperationRateLimitingOptions(), store))
             {
                 var checker = services.GetRequiredService<IOperationRateLimitingChecker>();
-                await checker.CheckAsync("race");
-                var status = await checker.GetStatusAsync("race");
+                await checker.CheckAsync("race", cancellationToken: TestContext.Current.CancellationToken);
+                var status = await checker.GetStatusAsync("race", cancellationToken: TestContext.Current.CancellationToken);
                 Assert.Equal(TimeSpan.FromMinutes(2), status.RetryAfter);
-                var banned = await checker.GetStatusAsync("permanent");
+                var banned = await checker.GetStatusAsync("permanent", cancellationToken: TestContext.Current.CancellationToken);
                 Assert.False(banned.IsAllowed);
                 Assert.Null(banned.RetryAfter);
             }
@@ -142,7 +142,7 @@ namespace SharpAbp.Abp.OperationRateLimiting
             using (var services = CreateServices(new SharpAbpOperationRateLimitingOptions(), store))
             {
                 var checker = services.GetRequiredService<IOperationRateLimitingChecker>();
-                var error = await Assert.ThrowsAsync<OperationRateLimitExceededException>(() => checker.CheckAsync("permanent"));
+                var error = await Assert.ThrowsAsync<OperationRateLimitExceededException>(() => checker.CheckAsync("permanent", cancellationToken: TestContext.Current.CancellationToken));
                 Assert.Equal("ban", error.RuleStatus.RuleName);
                 Assert.Equal(OperationRateLimitingErrorCodes.PermanentlyDenied, error.Code);
                 Assert.Equal(0, store.IncrementCalls);

@@ -25,20 +25,20 @@ public class MinIdTokenValidatorTest : MinIdApplicationTestBase
             .Single(statement => statement.Contains($"CREATE TABLE \"{tableName}\""))
             .Replace("\"BizType\" TEXT", "\"BizType\" TEXT COLLATE NOCASE")
             .Replace("\"Token\" TEXT", "\"Token\" TEXT COLLATE NOCASE");
-        await context.Database.OpenConnectionAsync();
+        await context.Database.OpenConnectionAsync(cancellationToken: TestContext.Current.CancellationToken);
         using (var command = context.Database.GetDbConnection().CreateCommand())
         {
             command.CommandText = "DROP TABLE " + context.GetService<ISqlGenerationHelper>().DelimitIdentifier(tableName);
-            await command.ExecuteNonQueryAsync();
+            await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
         }
-        await context.Database.ExecuteSqlRawAsync(createTable);
+        await context.Database.ExecuteSqlRawAsync(createTable, cancellationToken: TestContext.Current.CancellationToken);
         var repository = GetRequiredService<IMinIdTokenRepository>();
-        await repository.InsertAsync(new MinIdToken(Guid.NewGuid(), "Orders", "CaseSensitiveToken", "collation test"), autoSave: true);
+        await repository.InsertAsync(new MinIdToken(Guid.NewGuid(), "Orders", "CaseSensitiveToken", "collation test"), autoSave: true, cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.NotNull(await repository.FindByTokenAsync("ORDERS", "CaseSensitiveToken"));
+        Assert.NotNull(await repository.FindByTokenAsync("ORDERS", "CaseSensitiveToken", TestContext.Current.CancellationToken));
         var validator = GetRequiredService<IMinIdTokenValidator>();
-        Assert.True(await validator.ValidateAsync("ORDERS", "CaseSensitiveToken"));
-        Assert.False(await validator.ValidateAsync("ORDERS", "casesensitivetoken"));
+        Assert.True(await validator.ValidateAsync("ORDERS", "CaseSensitiveToken", TestContext.Current.CancellationToken));
+        Assert.False(await validator.ValidateAsync("ORDERS", "casesensitivetoken", TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -51,13 +51,12 @@ public class MinIdTokenValidatorTest : MinIdApplicationTestBase
         {
             BizType = "default", Token = token, Remark = "revocation test"
         });
-        Assert.True(await validator.ValidateAsync("default", token));
+        Assert.True(await validator.ValidateAsync("default", token, TestContext.Current.CancellationToken));
         await service.DeleteAsync(created.Id);
 
-        await GetRequiredService<IDistributedCache<MinIdTokenCacheItem>>().SetAsync($"default-{token}",
-            new MinIdTokenCacheItem { BizType = "default", Token = token });
+        await GetRequiredService<IDistributedCache<MinIdTokenCacheItem>>().SetAsync($"default-{token}", new MinIdTokenCacheItem { BizType = "default", Token = token }, token: TestContext.Current.CancellationToken);
 
-        Assert.False(await validator.ValidateAsync("default", token));
+        Assert.False(await validator.ValidateAsync("default", token, TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -69,12 +68,11 @@ public class MinIdTokenValidatorTest : MinIdApplicationTestBase
         var validator = GetRequiredService<IMinIdTokenValidator>();
         if (mismatchedCache)
         {
-            await GetRequiredService<IDistributedCache<MinIdTokenCacheItem>>().SetAsync($"default-{token}",
-                new MinIdTokenCacheItem { BizType = "default", Token = "differenttoken" });
+            await GetRequiredService<IDistributedCache<MinIdTokenCacheItem>>().SetAsync($"default-{token}", new MinIdTokenCacheItem { BizType = "default", Token = "differenttoken" }, token: TestContext.Current.CancellationToken);
         }
 
-        Assert.False(await validator.ValidateAsync("default", token));
-        var error = await Assert.ThrowsAnyAsync<AbpException>(() => validator.ValidateTokenAsync("default", token));
+        Assert.False(await validator.ValidateAsync("default", token, TestContext.Current.CancellationToken));
+        var error = await Assert.ThrowsAnyAsync<AbpException>(() => validator.ValidateTokenAsync("default", token, TestContext.Current.CancellationToken));
         Assert.DoesNotContain(token, error.Message);
         Assert.Contains("Invalid token", error.Message);
         Assert.Contains("default", error.Message);

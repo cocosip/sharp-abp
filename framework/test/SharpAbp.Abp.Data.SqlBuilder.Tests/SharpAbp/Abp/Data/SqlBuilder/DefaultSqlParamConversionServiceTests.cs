@@ -31,7 +31,7 @@ namespace SharpAbp.Abp.Data.SqlBuilder
             var inputData = "test string";
 
             // Act
-            var result = await _service.ConvertParameterAsync(provider, entityType, inputData);
+            var result = await _service.ConvertParameterAsync(provider, entityType, inputData, TestContext.Current.CancellationToken);
 
             // Assert
             Assert.NotNull(result);
@@ -50,7 +50,7 @@ namespace SharpAbp.Abp.Data.SqlBuilder
             var inputData = 42;
 
             // Act
-            var result = await _service.ConvertParameterAsync(provider, entityType, inputData);
+            var result = await _service.ConvertParameterAsync(provider, entityType, inputData, TestContext.Current.CancellationToken);
 
             // Assert
             Assert.NotNull(result);
@@ -69,7 +69,7 @@ namespace SharpAbp.Abp.Data.SqlBuilder
             var inputData = new DateTime(2023, 1, 1, 12, 0, 0);
 
             // Act
-            var result = await _service.ConvertParameterAsync(provider, entityType, inputData);
+            var result = await _service.ConvertParameterAsync(provider, entityType, inputData, TestContext.Current.CancellationToken);
 
             // Assert
             Assert.NotNull(result);
@@ -92,7 +92,7 @@ namespace SharpAbp.Abp.Data.SqlBuilder
             object? inputData = null;
 
             // Act
-            var result = await _service.ConvertParameterAsync(provider, entityType, inputData);
+            var result = await _service.ConvertParameterAsync(provider, entityType, inputData, TestContext.Current.CancellationToken);
 
             // Assert
             Assert.Null(result);
@@ -110,7 +110,7 @@ namespace SharpAbp.Abp.Data.SqlBuilder
             var inputData = new TestEntity { Id = 1, Name = "Test" };
 
             // Act
-            var result = await _service.ConvertParameterAsync(provider, entityType, inputData);
+            var result = await _service.ConvertParameterAsync(provider, entityType, inputData, TestContext.Current.CancellationToken);
 
             // Assert
             Assert.NotNull(result);
@@ -129,7 +129,7 @@ namespace SharpAbp.Abp.Data.SqlBuilder
             var inputData = 123.45m;
 
             // Act
-            var result = await _service.ConvertParameterAsync(provider, entityType, inputData);
+            var result = await _service.ConvertParameterAsync(provider, entityType, inputData, TestContext.Current.CancellationToken);
 
             // Assert
             Assert.Equal(inputData, result);

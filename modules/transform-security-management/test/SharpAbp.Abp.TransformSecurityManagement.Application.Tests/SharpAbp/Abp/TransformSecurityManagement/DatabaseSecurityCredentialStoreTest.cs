@@ -50,7 +50,7 @@ namespace SharpAbp.Abp.TransformSecurityManagement
             credential.SetSM2Curve("secp256r1");
             credential.SetSM2Mode(SM2Engine.Mode.C1C3C2);
 
-            await _securityCredentialStore.SetAsync(credential);
+            await _securityCredentialStore.SetAsync(credential, TestContext.Current.CancellationToken);
 
             var info = await WithUnitOfWorkAsync(() =>
             {
@@ -60,7 +60,7 @@ namespace SharpAbp.Abp.TransformSecurityManagement
             Assert.NotNull(info);
             Assert.Equal(rsaCreds.Id, info.CredsId);
 
-            var result = await _securityCredentialStore.GetAsync("login-credential");
+            var result = await _securityCredentialStore.GetAsync("login-credential", TestContext.Current.CancellationToken);
 
             Assert.Equal("login-credential", result.Identifier);
             Assert.Equal(AbpTransformSecurityNames.RSA, result.KeyType);
@@ -79,9 +79,9 @@ namespace SharpAbp.Abp.TransformSecurityManagement
         [Fact]
         public async Task GetAsync_Should_Return_Null_For_Unknown_Identifier()
         {
-            Assert.Null(await _securityCredentialStore.GetAsync("unknown-credential"));
+            Assert.Null(await _securityCredentialStore.GetAsync("unknown-credential", TestContext.Current.CancellationToken));
             var encryptionService = GetRequiredService<ISecurityEncryptionService>();
-            var result = await encryptionService.ValidateAsync("unknown-credential");
+            var result = await encryptionService.ValidateAsync("unknown-credential", TestContext.Current.CancellationToken);
             Assert.Equal(SecurityCredentialResultType.NotFound, result.Result);
         }
     }

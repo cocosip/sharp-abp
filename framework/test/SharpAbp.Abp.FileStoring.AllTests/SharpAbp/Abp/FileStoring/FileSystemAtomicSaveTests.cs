@@ -49,7 +49,7 @@ namespace SharpAbp.Abp.FileStoring
         {
             if (overwrite)
             {
-                await File.WriteAllTextAsync(FilePath, "original");
+                await File.WriteAllTextAsync(FilePath, "original", TestContext.Current.CancellationToken);
             }
             using var cancellation = new CancellationTokenSource();
             using var stream = new ControlledCopyStream(async () =>
@@ -76,7 +76,7 @@ namespace SharpAbp.Abp.FileStoring
             Assert.Equal(1, stream.CopyCount); // A consumed non-seekable stream cannot be retried.
             if (overwrite)
             {
-                Assert.Equal("original", await File.ReadAllTextAsync(FilePath));
+                Assert.Equal("original", await File.ReadAllTextAsync(FilePath, TestContext.Current.CancellationToken));
             }
             else
             {
@@ -92,16 +92,16 @@ namespace SharpAbp.Abp.FileStoring
         {
             if (overwrite)
             {
-                await File.WriteAllTextAsync(FilePath, "original");
+                await File.WriteAllTextAsync(FilePath, "original", TestContext.Current.CancellationToken);
             }
             using var stream = new ControlledCopyStream(() => throw new IOException("Persistent read failure"), canSeek: true);
 
-            await Assert.ThrowsAsync<IOException>(() => _provider.SaveAsync(Args(stream, overwrite)));
+            await Assert.ThrowsAsync<IOException>(() => _provider.SaveAsync(Args(stream, overwrite, TestContext.Current.CancellationToken)));
 
             Assert.Equal(3, stream.CopyCount);
             if (overwrite)
             {
-                Assert.Equal("original", await File.ReadAllTextAsync(FilePath));
+                Assert.Equal("original", await File.ReadAllTextAsync(FilePath, TestContext.Current.CancellationToken));
             }
             else
             {
@@ -113,7 +113,7 @@ namespace SharpAbp.Abp.FileStoring
         [Fact]
         public async Task Overwrite_Should_Preserve_Content_And_Supported_Creation_Metadata()
         {
-            await File.WriteAllTextAsync(FilePath, "original");
+            await File.WriteAllTextAsync(FilePath, "original", TestContext.Current.CancellationToken);
             var created = new DateTime(2001, 2, 3, 4, 5, 6, DateTimeKind.Utc);
             if (OperatingSystem.IsWindows())
             {
@@ -121,9 +121,9 @@ namespace SharpAbp.Abp.FileStoring
             }
             using var stream = new MemoryStream(Encoding.UTF8.GetBytes("replacement"));
 
-            await _provider.SaveAsync(Args(stream, true));
+            await _provider.SaveAsync(Args(stream, true, TestContext.Current.CancellationToken));
 
-            Assert.Equal("replacement", await File.ReadAllTextAsync(FilePath));
+            Assert.Equal("replacement", await File.ReadAllTextAsync(FilePath, TestContext.Current.CancellationToken));
             if (OperatingSystem.IsWindows())
             {
                 Assert.Equal(created, File.GetCreationTimeUtc(FilePath));
@@ -137,7 +137,7 @@ namespace SharpAbp.Abp.FileStoring
         {
             if (overwrite)
             {
-                await File.WriteAllTextAsync(FilePath, "original");
+                await File.WriteAllTextAsync(FilePath, "original", TestContext.Current.CancellationToken);
             }
             var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -146,13 +146,13 @@ namespace SharpAbp.Abp.FileStoring
                 entered.SetResult();
                 await release.Task;
             });
-            var save = _provider.SaveAsync(Args(stream, overwrite));
-            await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            var save = _provider.SaveAsync(Args(stream, overwrite, TestContext.Current.CancellationToken));
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             try
             {
                 if (overwrite)
                 {
-                    Assert.Equal("original", await File.ReadAllTextAsync(FilePath));
+                    Assert.Equal("original", await File.ReadAllTextAsync(FilePath, TestContext.Current.CancellationToken));
                 }
                 else
                 {
@@ -165,7 +165,7 @@ namespace SharpAbp.Abp.FileStoring
                 release.SetResult();
                 await save;
             }
-            Assert.Equal("complete", await File.ReadAllTextAsync(FilePath));
+            Assert.Equal("complete", await File.ReadAllTextAsync(FilePath, TestContext.Current.CancellationToken));
             Assert.Equal(new[] { FilePath }, Directory.GetFiles(_basePath, "*", SearchOption.AllDirectories));
         }
 
@@ -181,12 +181,12 @@ namespace SharpAbp.Abp.FileStoring
             }
             using var first = new ControlledCopyStream(Pause, "first-content");
             using var second = new ControlledCopyStream(Pause, "second-content");
-            var firstSave = Record.ExceptionAsync(() => _provider.SaveAsync(Args(first))).AsTask();
-            var secondSave = Record.ExceptionAsync(() => _provider.SaveAsync(Args(second))).AsTask();
+            var firstSave = Record.ExceptionAsync(() => _provider.SaveAsync(Args(first, cancellationToken: TestContext.Current.CancellationToken))).AsTask();
+            var secondSave = Record.ExceptionAsync(() => _provider.SaveAsync(Args(second, cancellationToken: TestContext.Current.CancellationToken))).AsTask();
             try
             {
-                Assert.True(await entered.WaitAsync(TimeSpan.FromSeconds(10)));
-                Assert.True(await entered.WaitAsync(TimeSpan.FromSeconds(10)));
+                Assert.True(await entered.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+                Assert.True(await entered.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
             }
             finally
             {
@@ -196,7 +196,7 @@ namespace SharpAbp.Abp.FileStoring
             var results = await Task.WhenAll(firstSave, secondSave);
             Assert.Single(results, result => result == null);
             Assert.Single(results, result => result is FileAlreadyExistsException);
-            Assert.Contains(await File.ReadAllTextAsync(FilePath), new[] { "first-content", "second-content" });
+            Assert.Contains(await File.ReadAllTextAsync(FilePath, TestContext.Current.CancellationToken), new[] { "first-content", "second-content" });
             Assert.Equal(new[] { FilePath }, Directory.GetFiles(_basePath, "*", SearchOption.AllDirectories));
         }
 

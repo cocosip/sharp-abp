@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Runtime.Versioning;
 using System.Text;
 using System.Threading;
@@ -11,7 +12,10 @@ namespace SharpAbp.Abp.FileStoring
 {
     public sealed class UnixFactAttribute : FactAttribute
     {
-        public UnixFactAttribute()
+        public UnixFactAttribute(
+            [CallerFilePath] string? sourceFilePath = null,
+            [CallerLineNumber] int sourceLineNumber = -1)
+            : base(sourceFilePath, sourceLineNumber)
         {
             if (OperatingSystem.IsWindows())
             {
@@ -22,7 +26,10 @@ namespace SharpAbp.Abp.FileStoring
 
     public sealed class UnixTheoryAttribute : TheoryAttribute
     {
-        public UnixTheoryAttribute()
+        public UnixTheoryAttribute(
+            [CallerFilePath] string? sourceFilePath = null,
+            [CallerLineNumber] int sourceLineNumber = -1)
+            : base(sourceFilePath, sourceLineNumber)
         {
             if (OperatingSystem.IsWindows())
             {
@@ -121,7 +128,7 @@ namespace SharpAbp.Abp.FileStoring
             {
                 if (existing)
                 {
-                    await File.WriteAllTextAsync(path, "existing");
+                    await File.WriteAllTextAsync(path, "existing", TestContext.Current.CancellationToken);
                 }
 
                 using var cancellation = new CancellationTokenSource();
@@ -134,12 +141,12 @@ namespace SharpAbp.Abp.FileStoring
                 }
                 else
                 {
-                    await Assert.ThrowsAsync<IOException>(() => provider.WriteToFileAsync(stream, path));
+                    await Assert.ThrowsAsync<IOException>(() => provider.WriteToFileAsync(stream, path, TestContext.Current.CancellationToken));
                 }
 
                 if (existing)
                 {
-                    Assert.Equal("existing", await File.ReadAllTextAsync(path));
+                    Assert.Equal("existing", await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken));
                     Assert.Single(directory.GetFileSystemInfos());
                 }
                 else
@@ -192,11 +199,11 @@ namespace SharpAbp.Abp.FileStoring
 
             try
             {
-                await File.WriteAllTextAsync(path, "existing-long-content");
+                await File.WriteAllTextAsync(path, "existing-long-content", TestContext.Current.CancellationToken);
 
                 await using var stream = new MemoryStream(Encoding.UTF8.GetBytes("new"));
-                await provider.WriteToFileAsync(stream, path);
-                Assert.Equal("new", await File.ReadAllTextAsync(path));
+                await provider.WriteToFileAsync(stream, path, TestContext.Current.CancellationToken);
+                Assert.Equal("new", await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken));
             }
             finally
             {
@@ -253,10 +260,10 @@ namespace SharpAbp.Abp.FileStoring
             try
             {
                 await using var stream = new MemoryStream(Encoding.UTF8.GetBytes("content"));
-                await provider.WriteToFileAsync(stream, path);
+                await provider.WriteToFileAsync(stream, path, TestContext.Current.CancellationToken);
 
                 Assert.True(File.Exists(path));
-                var content = await File.ReadAllTextAsync(path);
+                var content = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
                 Assert.Equal("content", content);
             }
             finally

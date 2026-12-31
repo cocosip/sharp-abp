@@ -38,10 +38,10 @@ namespace SharpAbp.Abp.TenantGroupManagement
         public async Task Relational_Schema_Rejects_The_Same_Tenant_In_Two_Groups()
         {
             await using var connection = new SqliteConnection("Data Source=:memory:");
-            await connection.OpenAsync();
+            await connection.OpenAsync(TestContext.Current.CancellationToken);
             await using var dbContext = new MembershipDbContext(
                 new DbContextOptionsBuilder<MembershipDbContext>().UseSqlite(connection).Options);
-            await dbContext.Database.EnsureCreatedAsync();
+            await dbContext.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
 
             var tenantId = Guid.NewGuid();
             var first = new TenantGroup(Guid.NewGuid(), "first", "FIRST", true);
@@ -50,7 +50,7 @@ namespace SharpAbp.Abp.TenantGroupManagement
             second.AddTenant(new TenantGroupTenant(Guid.NewGuid(), second.Id, tenantId));
             dbContext.AddRange(first, second);
 
-            var error = await Assert.ThrowsAsync<DbUpdateException>(() => dbContext.SaveChangesAsync());
+            var error = await Assert.ThrowsAsync<DbUpdateException>(() => dbContext.SaveChangesAsync(TestContext.Current.CancellationToken));
             Assert.Equal(2067, Assert.IsType<SqliteException>(error.InnerException).SqliteExtendedErrorCode);
         }
 

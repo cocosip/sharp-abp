@@ -68,21 +68,21 @@ namespace SharpAbp.Abp.ConcurrencyLimiting
             using var services = TestServices.Create(Options(2));
             var manager = services.GetRequiredService<IConcurrencyLimitingManager>();
             using var held = manager.TryAcquire("p");
-            var one = manager.AcquireAsync("p");
-            var two = manager.AcquireAsync("p");
+            var one = manager.AcquireAsync("p", cancellationToken: TestContext.Current.CancellationToken);
+            var two = manager.AcquireAsync("p", cancellationToken: TestContext.Current.CancellationToken);
             Assert.False(one.IsCompleted);
             Assert.False(two.IsCompleted);
             Assert.Equal(2, manager.GetStatistics("p").QueuedOperations);
             using var denied = manager.TryAcquire("p");
             Assert.False(denied.IsAcquired);
             Assert.Equal(2, manager.GetStatistics("p").QueuedOperations);
-            var full = await Assert.ThrowsAsync<ConcurrencyLimitExceededException>(() => manager.AcquireAsync("p"));
+            var full = await Assert.ThrowsAsync<ConcurrencyLimitExceededException>(() => manager.AcquireAsync("p", cancellationToken: TestContext.Current.CancellationToken));
             Assert.Equal(ConcurrencyLimitExceededReason.QueueFull, full.Reason);
             held.Dispose();
-            using var first = await one.WaitAsync(TimeSpan.FromSeconds(5));
+            using var first = await one.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
             Assert.False(two.IsCompleted);
             first.Dispose();
-            using var second = await two.WaitAsync(TimeSpan.FromSeconds(5));
+            using var second = await two.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
             Assert.True(second.IsAcquired);
             Assert.Equal(0, manager.GetStatistics("p").AvailablePermits);
         }
@@ -94,15 +94,15 @@ namespace SharpAbp.Abp.ConcurrencyLimiting
             var manager = services.GetRequiredService<IConcurrencyLimitingManager>();
             var entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             var finish = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            var running = manager.ExecuteAsync("p", async _ => { entered.SetResult(true); await finish.Task; });
-            await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var running = manager.ExecuteAsync("p", async _ => { entered.SetResult(true); await finish.Task; }, cancellationToken: TestContext.Current.CancellationToken);
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
             using (var denied = manager.TryAcquire("p"))
                 Assert.False(denied.IsAcquired);
             finish.SetResult(true);
             await running;
-            await Assert.ThrowsAsync<InvalidOperationException>(() => manager.ExecuteAsync("p", _ => Task.FromException(new InvalidOperationException())));
-            await Assert.ThrowsAsync<InvalidOperationException>(() => manager.ExecuteAsync<int>("p", _ => Task.FromException<int>(new InvalidOperationException())));
-            Assert.Equal(42, await manager.ExecuteAsync("p", _ => Task.FromResult(42)));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => manager.ExecuteAsync("p", _ => Task.FromException(new InvalidOperationException()), cancellationToken: TestContext.Current.CancellationToken));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => manager.ExecuteAsync<int>("p", _ => Task.FromException<int>(new InvalidOperationException()), cancellationToken: TestContext.Current.CancellationToken));
+            Assert.Equal(42, await manager.ExecuteAsync("p", _ => Task.FromResult(42), cancellationToken: TestContext.Current.CancellationToken));
             Assert.Equal(1, manager.GetStatistics("p").AvailablePermits);
         }
 
@@ -117,7 +117,7 @@ namespace SharpAbp.Abp.ConcurrencyLimiting
             cancel.Cancel();
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => queued);
             Assert.Equal(0, manager.GetStatistics("p").QueuedOperations);
-            var timeout = await Assert.ThrowsAsync<ConcurrencyLimitExceededException>(() => manager.AcquireAsync("p"));
+            var timeout = await Assert.ThrowsAsync<ConcurrencyLimitExceededException>(() => manager.AcquireAsync("p", cancellationToken: TestContext.Current.CancellationToken));
             Assert.Equal(ConcurrencyLimitExceededReason.QueueTimeout, timeout.Reason);
             Assert.Equal("p", timeout.PolicyName);
             Assert.Equal(1, timeout.PermitLimit);
@@ -148,7 +148,9 @@ namespace SharpAbp.Abp.ConcurrencyLimiting
                 using var held = manager.TryAcquire("p");
                 using var cancel = new CancellationTokenSource();
                 var pending = manager.AcquireAsync("p", cancellationToken: cancel.Token);
-                await Task.WhenAll(Task.Run(() => cancel.Cancel()), Task.Run(() => held.Dispose()));
+            await Task.WhenAll(
+                Task.Run(() => cancel.Cancel(), TestContext.Current.CancellationToken),
+                Task.Run(() => held.Dispose(), TestContext.Current.CancellationToken));
                 try
                 {
                     using var acquired = await pending;
@@ -165,11 +167,11 @@ namespace SharpAbp.Abp.ConcurrencyLimiting
             using var services = TestServices.Create(Options());
             var manager = services.GetRequiredService<IConcurrencyLimitingManager>();
             using var held = manager.TryAcquire("p");
-            Assert.Equal(ConcurrencyLimitExceededReason.Capacity, (await Assert.ThrowsAsync<ConcurrencyLimitExceededException>(() => manager.AcquireAsync("p"))).Reason);
+            Assert.Equal(ConcurrencyLimitExceededReason.Capacity, (await Assert.ThrowsAsync<ConcurrencyLimitExceededException>(() => manager.AcquireAsync("p", cancellationToken: TestContext.Current.CancellationToken))).Reason);
             Assert.Throws<ConcurrencyLimitingConfigurationException>(() => manager.TryAcquire("missing"));
             using var disabledServices = TestServices.Create(new SharpAbpConcurrencyLimitingOptions { IsEnabled = false });
             var disabled = disabledServices.GetRequiredService<IConcurrencyLimitingManager>();
-            using var noOp = await disabled.AcquireAsync("unknown");
+            using var noOp = await disabled.AcquireAsync("unknown", cancellationToken: TestContext.Current.CancellationToken);
             Assert.True(noOp.IsAcquired);
             Assert.False(disabled.GetStatistics("unknown").IsEnabled);
             Assert.Equal(int.MaxValue, disabled.GetStatistics("unknown").AvailablePermits);
@@ -179,7 +181,7 @@ namespace SharpAbp.Abp.ConcurrencyLimiting
                 .GetField("_limiters", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(registry)!;
             Assert.Empty(nativeLimiters);
             Assert.Throws<ArgumentException>(() => disabled.TryAcquire(" "));
-            await Assert.ThrowsAsync<ArgumentNullException>(() => disabled.ExecuteAsync("unknown", (Func<CancellationToken, Task>)null!));
+            await Assert.ThrowsAsync<ArgumentNullException>(() => disabled.ExecuteAsync("unknown", (Func<CancellationToken, Task>)null!, cancellationToken: TestContext.Current.CancellationToken));
         }
 
         [Fact]

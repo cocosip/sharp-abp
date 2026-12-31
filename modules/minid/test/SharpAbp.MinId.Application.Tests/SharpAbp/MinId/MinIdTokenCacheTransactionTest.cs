@@ -31,7 +31,7 @@ public class MinIdTokenCacheTransactionTest : MinIdApplicationTestBase
         string[] tokens = operation == "update" ? ["transactiontoken", "replacementtoken"] : ["transactiontoken"];
         foreach (var token in tokens)
         {
-            await cache.SetAsync($"default-{token}", new MinIdTokenCacheItem { BizType = "default", Token = token });
+            await cache.SetAsync($"default-{token}", new MinIdTokenCacheItem { BizType = "default", Token = token }, token: TestContext.Current.CancellationToken);
         }
 
         using (var unitOfWork = manager.Begin(requiresNew: true, isTransactional: true))
@@ -57,22 +57,22 @@ public class MinIdTokenCacheTransactionTest : MinIdApplicationTestBase
 
             foreach (var token in tokens)
             {
-                Assert.NotNull(await cache.GetAsync($"default-{token}"));
+                Assert.NotNull(await cache.GetAsync($"default-{token}", token: TestContext.Current.CancellationToken));
             }
 
             if (commit)
             {
-                await unitOfWork.CompleteAsync();
+                await unitOfWork.CompleteAsync(TestContext.Current.CancellationToken);
             }
             else
             {
-                await unitOfWork.RollbackAsync();
+                await unitOfWork.RollbackAsync(TestContext.Current.CancellationToken);
             }
         }
 
         foreach (var token in tokens)
         {
-            var cached = await cache.GetAsync($"default-{token}");
+            var cached = await cache.GetAsync($"default-{token}", token: TestContext.Current.CancellationToken);
             if (commit)
             {
                 Assert.Null(cached);

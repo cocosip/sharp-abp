@@ -99,7 +99,7 @@ public class MassTransitEventBusIntegrationTest : AbpIntegratedTest<MassTransitE
 
         await Bus.PublishAsync(new EventBusTestEvent { Value = 42 }, onUnitOfWorkComplete: true, useOutbox: false);
         Assert.Empty(output.Messages);
-        await unitOfWork.CompleteAsync();
+        await unitOfWork.CompleteAsync(TestContext.Current.CancellationToken);
 
         var message = Assert.Single(output.Messages);
         Assert.Equal("tests.typed", message.EventName);

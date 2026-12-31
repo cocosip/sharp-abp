@@ -58,7 +58,7 @@ public class MinIdHttpSecurityTest : IAsyncLifetime
     {
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "headersecret");
 
-        var result = await _client.GetFromJsonAsync<MinIdResponse<long>>("api/minid/id/nextId?bizType=orders");
+        var result = await _client.GetFromJsonAsync<MinIdResponse<long>>("api/minid/id/nextId?bizType=orders", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(result.Success);
         Assert.Equal(42, result.Data);
@@ -68,10 +68,10 @@ public class MinIdHttpSecurityTest : IAsyncLifetime
     [Fact]
     public async Task Generation_Does_Not_Accept_A_Query_Token()
     {
-        var result = await _client.GetFromJsonAsync<MinIdResponse<long>>("api/minid/id/nextId?bizType=orders&token=urlsecret");
+        var result = await _client.GetFromJsonAsync<MinIdResponse<long>>("api/minid/id/nextId?bizType=orders&token=urlsecret", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.False(result.Success);
-        await _validator.DidNotReceiveWithAnyArgs().ValidateTokenAsync(default, default, default);
+        await _validator.DidNotReceiveWithAnyArgs().ValidateTokenAsync(default, default, TestContext.Current.CancellationToken);
         await _generator.DidNotReceiveWithAnyArgs().NextIdAsync(default(string));
     }
 
@@ -80,7 +80,7 @@ public class MinIdHttpSecurityTest : IAsyncLifetime
     {
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "administratorsession");
 
-        using var response = await _client.PostAsJsonAsync("api/minid/minid-token/find-by-token", new { BizType = "orders", Token = "lookupsecret" });
+        using var response = await _client.PostAsJsonAsync("api/minid/minid-token/find-by-token", new { BizType = "orders", Token = "lookupsecret" }, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         await _tokens.Received().FindByTokenAsync("orders", "lookupsecret");
@@ -89,7 +89,7 @@ public class MinIdHttpSecurityTest : IAsyncLifetime
     [Fact]
     public async Task Former_Token_Path_Route_Is_Not_Exposed()
     {
-        using var response = await _client.GetAsync("api/minid/minid-token/find-by-token/orders/lookupsecret");
+        using var response = await _client.GetAsync("api/minid/minid-token/find-by-token/orders/lookupsecret", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         await _tokens.DidNotReceiveWithAnyArgs().FindByTokenAsync(default, default);
@@ -98,7 +98,7 @@ public class MinIdHttpSecurityTest : IAsyncLifetime
     [Fact]
     public async Task Sensitive_Token_Filter_Uses_A_Json_Search_Body()
     {
-        using var response = await _client.PostAsJsonAsync("api/minid/minid-token/search", new { BizType = "orders", Token = "filtersecret" });
+        using var response = await _client.PostAsJsonAsync("api/minid/minid-token/search", new { BizType = "orders", Token = "filtersecret" }, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         await _tokens.Received().GetPagedListAsync(Arg.Is<MinIdTokenPagedRequestDto>(input => input.Token == "filtersecret"));
@@ -114,8 +114,8 @@ public class MinIdHttpSecurityTest : IAsyncLifetime
         _generator.NextIdAsync("orders", 3).Returns<List<long>>(_ => throw new InvalidOperationException(detail));
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "headersecret");
         var path = batch ? "batch-nextId?bizType=orders&batchSize=3" : "nextId?bizType=orders";
-        using var response = await _client.GetAsync($"api/minid/id/{path}");
-        var body = await response.Content.ReadAsStringAsync();
+        using var response = await _client.GetAsync($"api/minid/id/{path}", TestContext.Current.CancellationToken);
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("Reference:", body);
@@ -134,7 +134,7 @@ public class MinIdHttpSecurityTest : IAsyncLifetime
     public async Task Http_Batch_Validation_Rejects_Unsupported_Counts_Before_Allocating(int count)
     {
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "headersecret");
-        using var response = await _client.GetAsync($"api/minid/id/batch-nextId?bizType=orders&batchSize={count}");
+        using var response = await _client.GetAsync($"api/minid/id/batch-nextId?bizType=orders&batchSize={count}", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         await _generator.DidNotReceiveWithAnyArgs().NextIdAsync(default(string), default);
     }

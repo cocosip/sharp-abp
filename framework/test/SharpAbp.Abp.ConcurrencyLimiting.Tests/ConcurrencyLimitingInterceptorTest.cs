@@ -38,7 +38,7 @@ namespace SharpAbp.Abp.ConcurrencyLimiting
             var finish = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             var entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             var running = service.Hold(entered, finish);
-            await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
             await Assert.ThrowsAsync<ConcurrencyLimitExceededException>(() => service.Hold(new(), new()));
             using (var denied = manager.TryAcquire("class"))
                 Assert.False(denied.IsAcquired);
@@ -98,7 +98,7 @@ namespace SharpAbp.Abp.ConcurrencyLimiting
             var invalid = GetRequiredService<InvalidOperations>();
             await Assert.ThrowsAsync<ConcurrencyLimitingConfigurationException>(() => invalid.Markers("a", "b"));
             await Assert.ThrowsAsync<ConcurrencyLimitingConfigurationException>(() => invalid.Dtos(new KeyDto("a"), new KeyDto("b")));
-            await Assert.ThrowsAsync<ConcurrencyLimitingConfigurationException>(() => invalid.Tokens(default, default));
+            await Assert.ThrowsAsync<ConcurrencyLimitingConfigurationException>(() => invalid.Tokens(TestContext.Current.CancellationToken, default));
             Assert.Throws<ConcurrencyLimitingConfigurationException>(() => invalid.Sync());
             await Assert.ThrowsAsync<ConcurrencyLimitingConfigurationException>(async () => await invalid.Value());
         }

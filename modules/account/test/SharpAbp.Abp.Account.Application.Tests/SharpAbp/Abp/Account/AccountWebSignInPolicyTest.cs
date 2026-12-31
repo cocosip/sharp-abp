@@ -57,7 +57,7 @@ public class AccountWebSignInPolicyTest : AccountWebTest
         Assert.Null(await Users.FindByLoginAsync("Provider", "external-key"));
         await authentication.DidNotReceive().SignInAsync(Arg.Any<HttpContext>(), IdentityConstants.ApplicationScheme,
             Arg.Any<ClaimsPrincipal>(), Arg.Any<AuthenticationProperties>());
-        await unitOfWork.CompleteAsync();
+        await unitOfWork.CompleteAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -100,7 +100,7 @@ public class AccountWebSignInPolicyTest : AccountWebTest
             Assert.NotNull(created);
             Assert.False(created.EmailConfirmed);
             userId = created.Id;
-            await unitOfWork.CompleteAsync();
+            await unitOfWork.CompleteAsync(TestContext.Current.CancellationToken);
         }
 
         using var verification = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: false);
@@ -133,7 +133,7 @@ public class AccountWebSignInPolicyTest : AccountWebTest
             (await Users.SetLockoutEnabledAsync(user, true)).CheckErrors();
             (await Users.SetLockoutEndDateAsync(user, DateTimeOffset.UtcNow.AddMinutes(10))).CheckErrors();
         }
-        await unitOfWork.SaveChangesAsync();
+        await unitOfWork.SaveChangesAsync(TestContext.Current.CancellationToken);
         var authentication = Substitute.For<IAuthenticationService>();
         var page = LoginPage(RealSignIn(authentication));
 
@@ -181,7 +181,7 @@ public class AccountWebSignInPolicyTest : AccountWebTest
             (await Users.UpdateAsync(user)).CheckErrors();
             (await Users.SetTwoFactorEnabledAsync(user, true)).CheckErrors();
         }
-        await unit.SaveChangesAsync();
+        await unit.SaveChangesAsync(TestContext.Current.CancellationToken);
         var authentication = Substitute.For<IAuthenticationService>();
         var signIn = RealSignIn(authentication, requireConfirmedEmail: outcome == "confirmation");
         if (alreadyAuthenticated)

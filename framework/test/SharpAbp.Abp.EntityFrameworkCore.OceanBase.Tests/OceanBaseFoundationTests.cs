@@ -156,7 +156,7 @@ public class OceanBaseModuleTests : AbpIntegratedTest<OceanBaseFoundationTestMod
         AssertColumns(mysql, "LONGTEXT", "LONGTEXT", "LONGBLOB", "VARCHAR(120)");
         Assert.Equal(QuerySplittingBehavior.SplitQuery, RelationalOptionsExtension.Extract(mysql.GetService<IDbContextOptions>()).QuerySplittingBehavior);
         Assert.Equal(QuerySplittingBehavior.SingleQuery, RelationalOptionsExtension.Extract(oracle.GetService<IDbContextOptions>()).QuerySplittingBehavior);
-        await unitOfWork.CompleteAsync();
+        await unitOfWork.CompleteAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -168,7 +168,7 @@ public class OceanBaseModuleTests : AbpIntegratedTest<OceanBaseFoundationTestMod
         Assert.True(context.Database.IsInMemory());
         Assert.Null(context.Model.FindEntityType(typeof(LargeValue)).FindProperty(nameof(LargeValue.Text))
             .FindAnnotation(RelationalAnnotationNames.ColumnType));
-        await unitOfWork.CompleteAsync();
+        await unitOfWork.CompleteAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]

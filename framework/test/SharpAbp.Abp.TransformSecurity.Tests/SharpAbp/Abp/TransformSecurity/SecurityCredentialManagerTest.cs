@@ -34,7 +34,7 @@ namespace SharpAbp.Abp.TransformSecurity
             var bizType = "Login";
 
             // Act
-            var credential = await _securityCredentialManager.GenerateAsync(bizType);
+            var credential = await _securityCredentialManager.GenerateAsync(bizType, TestContext.Current.CancellationToken);
 
             // Assert
             Assert.NotNull(credential);
@@ -56,7 +56,7 @@ namespace SharpAbp.Abp.TransformSecurity
             var testMessage = "HelloWorld";
 
             // Act
-            var credential = await _securityCredentialManager.GenerateAsync(bizType);
+            var credential = await _securityCredentialManager.GenerateAsync(bizType, TestContext.Current.CancellationToken);
 
             // Assert - Test encryption/decryption functionality
             var publicKeyParam = _rsaEncryptionService.ImportPublicKey(credential.PublicKey!);
@@ -74,7 +74,7 @@ namespace SharpAbp.Abp.TransformSecurity
 
             // Act & Assert
             var exception = await Assert.ThrowsAsync<AbpException>(
-                () => _securityCredentialManager.GenerateAsync(invalidBizType));
+                () => _securityCredentialManager.GenerateAsync(invalidBizType, TestContext.Current.CancellationToken));
             
             Assert.Contains("The business type", exception.Message);
             Assert.Contains("is not", exception.Message);
@@ -87,7 +87,7 @@ namespace SharpAbp.Abp.TransformSecurity
         public async Task GenerateAsync_Should_Work_For_Valid_BizTypes(string bizType)
         {
             // Act
-            var credential = await _securityCredentialManager.GenerateAsync(bizType);
+            var credential = await _securityCredentialManager.GenerateAsync(bizType, TestContext.Current.CancellationToken);
 
             // Assert
             Assert.NotNull(credential);
@@ -101,8 +101,8 @@ namespace SharpAbp.Abp.TransformSecurity
             var bizType = "Login";
 
             // Act
-            var credential1 = await _securityCredentialManager.GenerateAsync(bizType);
-            var credential2 = await _securityCredentialManager.GenerateAsync(bizType);
+            var credential1 = await _securityCredentialManager.GenerateAsync(bizType, TestContext.Current.CancellationToken);
+            var credential2 = await _securityCredentialManager.GenerateAsync(bizType, TestContext.Current.CancellationToken);
 
             // Assert
             Assert.NotEqual(credential1.Identifier, credential2.Identifier);
@@ -115,7 +115,7 @@ namespace SharpAbp.Abp.TransformSecurity
             var bizType = "Login";
 
             // Act
-            var credential = await _securityCredentialManager.GenerateAsync(bizType);
+            var credential = await _securityCredentialManager.GenerateAsync(bizType, TestContext.Current.CancellationToken);
 
             // Assert
             Assert.True(credential.IsRSA());
@@ -131,10 +131,10 @@ namespace SharpAbp.Abp.TransformSecurity
             var bizType = "Login";
 
             // Act
-            var credential = await _securityCredentialManager.GenerateAsync(bizType);
+            var credential = await _securityCredentialManager.GenerateAsync(bizType, TestContext.Current.CancellationToken);
 
             // Assert - Verify credential can be validated through encryption service
-            var validationResult = await _securityEncryptionService.ValidateAsync(credential.Identifier!);
+            var validationResult = await _securityEncryptionService.ValidateAsync(credential.Identifier!, TestContext.Current.CancellationToken);
             Assert.Equal(SecurityCredentialResultType.Success, validationResult.Result);
         }
 
@@ -146,14 +146,14 @@ namespace SharpAbp.Abp.TransformSecurity
             var testMessage = "1q2w3E*";
 
             // Act
-            var credential = await _securityCredentialManager.GenerateAsync(bizType);
+            var credential = await _securityCredentialManager.GenerateAsync(bizType, TestContext.Current.CancellationToken);
 
             // Assert
-            var validationResult = await _securityEncryptionService.ValidateAsync(credential.Identifier!);
+            var validationResult = await _securityEncryptionService.ValidateAsync(credential.Identifier!, TestContext.Current.CancellationToken);
             Assert.Equal(SecurityCredentialResultType.Success, validationResult.Result);
 
-            var cipherText = await _securityEncryptionService.EncryptAsync(testMessage, credential.Identifier!);
-            var plainText = await _securityEncryptionService.DecryptAsync(cipherText, credential.Identifier!);
+            var cipherText = await _securityEncryptionService.EncryptAsync(testMessage, credential.Identifier!, TestContext.Current.CancellationToken);
+            var plainText = await _securityEncryptionService.DecryptAsync(cipherText, credential.Identifier!, TestContext.Current.CancellationToken);
             Assert.Equal(testMessage, plainText);
         }
     }

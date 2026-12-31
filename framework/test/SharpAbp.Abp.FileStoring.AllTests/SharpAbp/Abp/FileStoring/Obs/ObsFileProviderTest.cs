@@ -105,7 +105,7 @@ public class ObsFileProviderTest : AbpFileStoringAllTestBase
         try
         {
             Assert.True(await provider.DownloadAsync(new FileProviderDownloadArgs("bucket", _configuration, "file", path)));
-            Assert.Equal(new byte[] { 1, 2, 3, 4 }, await File.ReadAllBytesAsync(path));
+            Assert.Equal(new byte[] { 1, 2, 3, 4 }, await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken));
         }
         finally
         {

@@ -192,7 +192,7 @@ namespace SharpAbp.Abp.FileStoring
 
                 var savedFilePath = calculator.Calculate(args);
                 Assert.True(File.Exists(savedFilePath));
-                Assert.Equal("safe-content", await File.ReadAllTextAsync(savedFilePath));
+                Assert.Equal("safe-content", await File.ReadAllTextAsync(savedFilePath, TestContext.Current.CancellationToken));
             }
             finally
             {

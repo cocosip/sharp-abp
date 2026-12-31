@@ -66,7 +66,7 @@ namespace SharpAbp.Abp.FileStoring
 
             using (currentTenant.Change(tenantId))
             {
-                await container.SaveAsync("a.txt", new MemoryStream([1]), "txt");
+                await container.SaveAsync("a.txt", new MemoryStream([1]), "txt", cancellationToken: TestContext.Current.CancellationToken);
             }
 
             Assert.Equal("CODE-001", provider.ContextSeenOnSave!.TenantCode);
@@ -98,7 +98,7 @@ namespace SharpAbp.Abp.FileStoring
 
             using (accessor.Change(new FilePathContext { TenantCode = "EXPLICIT" }))
             {
-                await container.SaveAsync("a.txt", new MemoryStream([1]), "txt");
+                await container.SaveAsync("a.txt", new MemoryStream([1]), "txt", cancellationToken: TestContext.Current.CancellationToken);
             }
 
             Assert.Equal("EXPLICIT", provider.ContextSeenOnSave!.TenantCode);

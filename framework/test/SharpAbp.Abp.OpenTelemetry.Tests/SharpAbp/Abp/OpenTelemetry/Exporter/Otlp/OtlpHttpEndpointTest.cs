@@ -39,7 +39,7 @@ public class OtlpHttpEndpointTest
 
         tracer.ForceFlush(5000);
 
-        var requestLine = await collector.RequestLineTask.WaitAsync(TimeSpan.FromSeconds(10));
+        var requestLine = await collector.RequestLineTask.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Assert.Equal("POST /v1/traces HTTP/1.1", requestLine);
     }
 
@@ -64,7 +64,7 @@ public class OtlpHttpEndpointTest
             .LogInformation("OTLP log export test");
         loggerProvider.ForceFlush(5000);
 
-        var requestLine = await collector.RequestLineTask.WaitAsync(TimeSpan.FromSeconds(10));
+        var requestLine = await collector.RequestLineTask.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Assert.Equal("POST /v1/logs HTTP/1.1", requestLine);
     }
 
@@ -94,7 +94,7 @@ public class OtlpHttpEndpointTest
         application.ServiceProvider.GetRequiredService<ILogger<OtlpHttpEndpointTest>>()
             .LogInformation("OTLP named log export test");
         loggerProvider.ForceFlush(5000);
-        await collector.RequestLineTask.WaitAsync(TimeSpan.FromSeconds(10));
+        await collector.RequestLineTask.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
         Assert.True(namedOptionsApplied);
     }

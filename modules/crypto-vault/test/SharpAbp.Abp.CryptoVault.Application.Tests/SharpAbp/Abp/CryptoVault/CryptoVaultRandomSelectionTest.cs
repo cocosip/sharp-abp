@@ -17,11 +17,11 @@ public class CryptoVaultRandomSelectionTest : AbpCryptoVaultApplicationTestBase
             expected,
             new RSACreds(Guid.NewGuid(), "wrong-source", 2, 2048, "public", "private", "pass", "salt", "test"),
             new RSACreds(Guid.NewGuid(), "wrong-size", 1, 3072, "public", "private", "pass", "salt", "test")
-        ], autoSave: true);
+        ], autoSave: true, cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal(expected.Id, (await repository.GetRandomAsync(sourceType: 1, size: 2048)).Id);
-        Assert.Null(await repository.GetRandomAsync(size: 4096));
-        var any = await repository.GetRandomAsync();
+        Assert.Equal(expected.Id, (await repository.GetRandomAsync(sourceType: 1, size: 2048, cancellationToken: TestContext.Current.CancellationToken)).Id);
+        Assert.Null(await repository.GetRandomAsync(size: 4096, cancellationToken: TestContext.Current.CancellationToken));
+        var any = await repository.GetRandomAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(any);
         Assert.Contains(any.Identifier, new[] { "matching", "wrong-source", "wrong-size" });
     }
@@ -36,10 +36,10 @@ public class CryptoVaultRandomSelectionTest : AbpCryptoVaultApplicationTestBase
             expected,
             new SM2Creds(Guid.NewGuid(), "wrong-source", 2, "sm2p256v1", "public", "private", "pass", "salt", "test"),
             new SM2Creds(Guid.NewGuid(), "wrong-curve", 1, "wapip192v1", "public", "private", "pass", "salt", "test")
-        ], autoSave: true);
+        ], autoSave: true, cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal(expected.Id, (await repository.GetRandomAsync(sourceType: 1, curve: "sm2p256v1")).Id);
-        Assert.Null(await repository.GetRandomAsync(curve: "missing"));
-        Assert.NotNull(await repository.GetRandomAsync());
+        Assert.Equal(expected.Id, (await repository.GetRandomAsync(sourceType: 1, curve: "sm2p256v1", cancellationToken: TestContext.Current.CancellationToken)).Id);
+        Assert.Null(await repository.GetRandomAsync(curve: "missing", cancellationToken: TestContext.Current.CancellationToken));
+        Assert.NotNull(await repository.GetRandomAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 }

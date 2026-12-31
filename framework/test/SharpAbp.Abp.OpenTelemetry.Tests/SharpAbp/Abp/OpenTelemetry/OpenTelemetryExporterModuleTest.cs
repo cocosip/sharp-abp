@@ -129,14 +129,14 @@ public class OpenTelemetryExporterModuleTest
         meter.CreateCounter<long>("multi_exporter_requests").Add(1);
         meterProvider.ForceFlush(5000);
 
-        var requestLine = await collector.RequestLineTask.WaitAsync(TimeSpan.FromSeconds(10));
+        var requestLine = await collector.RequestLineTask.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Assert.Equal("POST /v1/metrics HTTP/1.1", requestLine);
 
         using var client = new HttpClient
         {
             Timeout = TimeSpan.FromSeconds(10)
         };
-        var metrics = await client.GetStringAsync($"http://127.0.0.1:{prometheusPort}/metrics");
+        var metrics = await client.GetStringAsync($"http://127.0.0.1:{prometheusPort}/metrics", TestContext.Current.CancellationToken);
         Assert.Contains("multi_exporter_requests", metrics);
     }
 

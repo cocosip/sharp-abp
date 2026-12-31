@@ -32,11 +32,11 @@ namespace SharpAbp.Abp.TransformSecurity.AspNetCore
             httpContext.Request.ContentType = "application/x-www-form-urlencoded";
             httpContext.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes(body));
 
-            await handler.HandleAsync(httpContext, "identifier");
+            await handler.HandleAsync(httpContext, "identifier", TestContext.Current.CancellationToken);
 
             httpContext.Request.Body.Position = 0;
             using var reader = new StreamReader(httpContext.Request.Body, Encoding.UTF8, leaveOpen: true);
-            var rewrittenBody = await reader.ReadToEndAsync();
+            var rewrittenBody = await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
             var parsed = QueryHelpers.ParseQuery(rewrittenBody);
 
             Assert.Equal("plain", parsed["password"].ToString());
@@ -60,7 +60,7 @@ namespace SharpAbp.Abp.TransformSecurity.AspNetCore
             httpContext.Request.ContentType = "application/x-www-form-urlencoded";
             httpContext.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes("grant_type=password&password=cipher"));
 
-            var exception = await Assert.ThrowsAsync<TransformSecurityRequestException>(() => handler.HandleAsync(httpContext, string.Empty));
+            var exception = await Assert.ThrowsAsync<TransformSecurityRequestException>(() => handler.HandleAsync(httpContext, string.Empty, TestContext.Current.CancellationToken));
 
             Assert.Equal(StatusCodes.Status400BadRequest, exception.StatusCode);
             Assert.Contains("Security identifier is required", exception.Message);
@@ -84,7 +84,7 @@ namespace SharpAbp.Abp.TransformSecurity.AspNetCore
             httpContext.Request.ContentType = "application/x-www-form-urlencoded";
             httpContext.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes("grant_type=password&password=cipher"));
 
-            var exception = await Assert.ThrowsAsync<TransformSecurityRequestException>(() => handler.HandleAsync(httpContext, "identifier"));
+            var exception = await Assert.ThrowsAsync<TransformSecurityRequestException>(() => handler.HandleAsync(httpContext, "identifier", TestContext.Current.CancellationToken));
 
             Assert.Equal(StatusCodes.Status400BadRequest, exception.StatusCode);
             Assert.Equal("Failed to decrypt password for token authentication", exception.Message);

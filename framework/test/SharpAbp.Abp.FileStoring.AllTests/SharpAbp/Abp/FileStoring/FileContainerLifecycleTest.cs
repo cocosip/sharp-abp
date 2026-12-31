@@ -44,46 +44,46 @@ public class FileContainerLifecycleTest : AbpFileStoringAllTestBase
             using (accessor.Change(context))
             using (tenant.Change(firstId, "first"))
             {
-                Assert.Equal("file.bin", await container.SaveAsync("file.bin", new byte[] { 1, 2, 3 }, ".bin"));
-                await Assert.ThrowsAsync<FileAlreadyExistsException>(() => container.SaveAsync("file.bin", new byte[] { 9 }, ".bin"));
-                Assert.True(await container.ExistsAsync("file.bin"));
-                Assert.Equal(new byte[] { 1, 2, 3 }, await container.GetAllBytesAsync("file.bin"));
-                Assert.Equal(new byte[] { 1, 2, 3 }, await container.GetAllBytesOrNullAsync("file.bin"));
-                using (var optional = await container.GetOrNullAsync("file.bin"))
+                Assert.Equal("file.bin", await container.SaveAsync("file.bin", new byte[] { 1, 2, 3 }, ".bin", cancellationToken: TestContext.Current.CancellationToken));
+                await Assert.ThrowsAsync<FileAlreadyExistsException>(() => container.SaveAsync("file.bin", new byte[] { 9 }, ".bin", cancellationToken: TestContext.Current.CancellationToken));
+                Assert.True(await container.ExistsAsync("file.bin", TestContext.Current.CancellationToken));
+                Assert.Equal(new byte[] { 1, 2, 3 }, await container.GetAllBytesAsync("file.bin", cancellationToken: TestContext.Current.CancellationToken));
+                Assert.Equal(new byte[] { 1, 2, 3 }, await container.GetAllBytesOrNullAsync("file.bin", cancellationToken: TestContext.Current.CancellationToken));
+                using (var optional = await container.GetOrNullAsync("file.bin", TestContext.Current.CancellationToken))
                 {
                     Assert.Equal(0, optional.Position);
                 }
-                var url = await container.GetAccessUrlAsync("file.bin", checkFileExist: true);
+                var url = await container.GetAccessUrlAsync("file.bin", checkFileExist: true, cancellationToken: TestContext.Current.CancellationToken);
                 Assert.Contains(multiTenant ? $"/scoped/tenants/{firstId:D}/unit-lifecycle/file.bin" : "/scoped/host/unit-lifecycle/file.bin", url);
                 Assert.Equal(firstId, tenant.Id);
                 Assert.Same(context, accessor.Current);
                 using (tenant.Change(secondId, "second"))
                 {
-                    Assert.Equal(!multiTenant, await container.ExistsAsync("file.bin"));
+                    Assert.Equal(!multiTenant, await container.ExistsAsync("file.bin", TestContext.Current.CancellationToken));
                     if (multiTenant)
                     {
-                        Assert.Null(await container.GetOrNullAsync("file.bin"));
-                        await Assert.ThrowsAsync<AbpException>(() => container.GetAsync("file.bin"));
-                        Assert.Null(await container.GetAllBytesOrNullAsync("file.bin"));
-                        Assert.Equal("", await container.GetAccessUrlAsync("file.bin", checkFileExist: true));
-                        Assert.False(await container.DownloadAsync("file.bin", Path.Combine(directory.FullName, "missing")));
-                        Assert.False(await container.DeleteAsync("file.bin"));
+                        Assert.Null(await container.GetOrNullAsync("file.bin", TestContext.Current.CancellationToken));
+                        await Assert.ThrowsAsync<AbpException>(() => container.GetAsync("file.bin", TestContext.Current.CancellationToken));
+                        Assert.Null(await container.GetAllBytesOrNullAsync("file.bin", cancellationToken: TestContext.Current.CancellationToken));
+                        Assert.Equal("", await container.GetAccessUrlAsync("file.bin", checkFileExist: true, cancellationToken: TestContext.Current.CancellationToken));
+                        Assert.False(await container.DownloadAsync("file.bin", Path.Combine(directory.FullName, "missing"), TestContext.Current.CancellationToken));
+                        Assert.False(await container.DeleteAsync("file.bin", TestContext.Current.CancellationToken));
                     }
                     else
                     {
-                        Assert.Equal(new byte[] { 1, 2, 3 }, await container.GetAllBytesAsync("file.bin"));
+                        Assert.Equal(new byte[] { 1, 2, 3 }, await container.GetAllBytesAsync("file.bin", cancellationToken: TestContext.Current.CancellationToken));
                     }
                     Assert.Equal(secondId, tenant.Id);
                     Assert.Same(context, accessor.Current);
                 }
                 var downloaded = Path.Combine(directory.FullName, "download", "copy.bin");
-                Assert.True(await container.DownloadAsync("file.bin", downloaded));
-                Assert.Equal(new byte[] { 1, 2, 3 }, await File.ReadAllBytesAsync(downloaded));
-                Assert.Equal("from-path.bin", await container.SaveAsync("from-path.bin", downloaded));
-                Assert.Equal(new byte[] { 1, 2, 3 }, await container.GetAllBytesAsync("from-path.bin"));
-                Assert.True(await container.DeleteAsync("file.bin"));
-                Assert.False(await container.DeleteAsync("file.bin"));
-                Assert.True(await container.DeleteAsync("from-path.bin"));
+                Assert.True(await container.DownloadAsync("file.bin", downloaded, TestContext.Current.CancellationToken));
+                Assert.Equal(new byte[] { 1, 2, 3 }, await File.ReadAllBytesAsync(downloaded, TestContext.Current.CancellationToken));
+                Assert.Equal("from-path.bin", await container.SaveAsync("from-path.bin", downloaded, cancellationToken: TestContext.Current.CancellationToken));
+                Assert.Equal(new byte[] { 1, 2, 3 }, await container.GetAllBytesAsync("from-path.bin", cancellationToken: TestContext.Current.CancellationToken));
+                Assert.True(await container.DeleteAsync("file.bin", TestContext.Current.CancellationToken));
+                Assert.False(await container.DeleteAsync("file.bin", TestContext.Current.CancellationToken));
+                Assert.True(await container.DeleteAsync("from-path.bin", TestContext.Current.CancellationToken));
                 Assert.Same(context, accessor.Current);
                 Assert.Equal(firstId, tenant.Id);
             }
@@ -107,8 +107,8 @@ public class FileContainerLifecycleTest : AbpFileStoringAllTestBase
             var container = GetRequiredService<IFileContainer<LifecycleContainer>>();
             var accessor = GetRequiredService<IFilePathContextAccessor>();
 
-            Assert.Null(await container.GetOrNullAsync("missing.bin"));
-            await Assert.ThrowsAsync<AbpException>(() => container.GetAsync("missing.bin"));
+            Assert.Null(await container.GetOrNullAsync("missing.bin", TestContext.Current.CancellationToken));
+            await Assert.ThrowsAsync<AbpException>(() => container.GetAsync("missing.bin", TestContext.Current.CancellationToken));
 
             Assert.Null(accessor.Current);
         }

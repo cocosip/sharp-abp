@@ -90,7 +90,7 @@ namespace SharpAbp.Abp.OperationRateLimiting
             options.AddPartitionResolver("Account", (_, _, _) => Task.FromResult("new"));
             var snapshot = new OperationRateLimitingConfiguration(Options.Create(options));
             Assert.Single(snapshot.PartitionResolvers);
-            Assert.Equal("new", await snapshot.PartitionResolvers["Account"](null!, new OperationRateLimitingContext(), default));
+            Assert.Equal("new", await snapshot.PartitionResolvers["Account"](null!, new OperationRateLimitingContext(), TestContext.Current.CancellationToken));
         }
 
         [Fact]

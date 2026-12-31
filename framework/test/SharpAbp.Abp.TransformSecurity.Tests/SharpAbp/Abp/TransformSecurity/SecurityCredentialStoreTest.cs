@@ -23,11 +23,11 @@ namespace SharpAbp.Abp.TransformSecurity
         public async Task GetAsync_Should_Return_Credential_From_Store()
         {
             // Arrange
-            var credential = await _credentialManager.GenerateAsync("Login");
+            var credential = await _credentialManager.GenerateAsync("Login", TestContext.Current.CancellationToken);
             var identifier = credential.Identifier!;
 
             // Act
-            var result = await _store.GetAsync(identifier);
+            var result = await _store.GetAsync(identifier, TestContext.Current.CancellationToken);
 
             // Assert
             Assert.NotNull(result);
@@ -45,7 +45,7 @@ namespace SharpAbp.Abp.TransformSecurity
             var identifier = Guid.NewGuid().ToString("N");
 
             // Act
-            var result = await _store.GetAsync(identifier);
+            var result = await _store.GetAsync(identifier, TestContext.Current.CancellationToken);
 
             // Assert
             Assert.Null(result);
@@ -55,7 +55,7 @@ namespace SharpAbp.Abp.TransformSecurity
         public async Task GetAsync_Should_Pass_CancellationToken()
         {
             // Arrange
-            var credential = await _credentialManager.GenerateAsync("Login");
+            var credential = await _credentialManager.GenerateAsync("Login", TestContext.Current.CancellationToken);
             var cancellationToken = new CancellationToken();
 
             // Act
@@ -70,13 +70,13 @@ namespace SharpAbp.Abp.TransformSecurity
         public async Task SetAsync_Should_Store_Credential()
         {
             // Arrange
-            var credential = await _credentialManager.GenerateAsync("Login");
+            var credential = await _credentialManager.GenerateAsync("Login", TestContext.Current.CancellationToken);
 
             // Act
-            await _store.SetAsync(credential);
+            await _store.SetAsync(credential, TestContext.Current.CancellationToken);
 
             // Assert - Verify by retrieving
-            var retrieved = await _store.GetAsync(credential.Identifier!);
+            var retrieved = await _store.GetAsync(credential.Identifier!, TestContext.Current.CancellationToken);
             Assert.NotNull(retrieved);
             Assert.Equal(credential.Identifier, retrieved.Identifier);
         }
@@ -85,13 +85,13 @@ namespace SharpAbp.Abp.TransformSecurity
         public async Task SetAsync_Should_Pass_CancellationToken()
         {
             // Arrange
-            var credential = await _credentialManager.GenerateAsync("Login");
+            var credential = await _credentialManager.GenerateAsync("Login", TestContext.Current.CancellationToken);
             var cancellationToken = new CancellationToken();
 
             // Act & Assert - Should not throw
             await _store.SetAsync(credential, cancellationToken);
             
-            var retrieved = await _store.GetAsync(credential.Identifier!);
+            var retrieved = await _store.GetAsync(credential.Identifier!, TestContext.Current.CancellationToken);
             Assert.NotNull(retrieved);
         }
 
@@ -111,11 +111,11 @@ namespace SharpAbp.Abp.TransformSecurity
             };
 
             // Act
-            await _store.SetAsync(credential);
-            await Task.Delay(800);
+            await _store.SetAsync(credential, TestContext.Current.CancellationToken);
+            await Task.Delay(800, TestContext.Current.CancellationToken);
 
             // Assert
-            var retrieved = await _store.GetAsync(credential.Identifier!);
+            var retrieved = await _store.GetAsync(credential.Identifier!, TestContext.Current.CancellationToken);
             Assert.Null(retrieved);
         }
 
@@ -123,16 +123,16 @@ namespace SharpAbp.Abp.TransformSecurity
         public async Task Store_Should_Support_Multiple_Credentials()
         {
             // Arrange
-            var credential1 = await _credentialManager.GenerateAsync("Login");
-            var credential2 = await _credentialManager.GenerateAsync("UpdatePassword");
+            var credential1 = await _credentialManager.GenerateAsync("Login", TestContext.Current.CancellationToken);
+            var credential2 = await _credentialManager.GenerateAsync("UpdatePassword", TestContext.Current.CancellationToken);
 
             // Act
-            await _store.SetAsync(credential1);
-            await _store.SetAsync(credential2);
+            await _store.SetAsync(credential1, TestContext.Current.CancellationToken);
+            await _store.SetAsync(credential2, TestContext.Current.CancellationToken);
 
             // Assert
-            var retrieved1 = await _store.GetAsync(credential1.Identifier!);
-            var retrieved2 = await _store.GetAsync(credential2.Identifier!);
+            var retrieved1 = await _store.GetAsync(credential1.Identifier!, TestContext.Current.CancellationToken);
+            var retrieved2 = await _store.GetAsync(credential2.Identifier!, TestContext.Current.CancellationToken);
             
             Assert.NotNull(retrieved1);
             Assert.NotNull(retrieved2);
@@ -145,11 +145,11 @@ namespace SharpAbp.Abp.TransformSecurity
         public async Task GetAsync_And_SetAsync_Should_Work_Together()
         {
             // Arrange
-            var credential = await _credentialManager.GenerateAsync("Login");
+            var credential = await _credentialManager.GenerateAsync("Login", TestContext.Current.CancellationToken);
 
             // Act
-            await _store.SetAsync(credential);
-            var retrievedCredential = await _store.GetAsync(credential.Identifier!);
+            await _store.SetAsync(credential, TestContext.Current.CancellationToken);
+            var retrievedCredential = await _store.GetAsync(credential.Identifier!, TestContext.Current.CancellationToken);
 
             // Assert
             Assert.NotNull(retrievedCredential);
@@ -164,18 +164,18 @@ namespace SharpAbp.Abp.TransformSecurity
         public async Task SetAsync_Should_Overwrite_Existing_Credential()
         {
             // Arrange
-            var credential1 = await _credentialManager.GenerateAsync("Login");
-            var credential2 = await _credentialManager.GenerateAsync("Login");
+            var credential1 = await _credentialManager.GenerateAsync("Login", TestContext.Current.CancellationToken);
+            var credential2 = await _credentialManager.GenerateAsync("Login", TestContext.Current.CancellationToken);
             
             // Use same identifier for both
             credential2.Identifier = credential1.Identifier;
 
             // Act
-            await _store.SetAsync(credential1);
-            await _store.SetAsync(credential2); // Overwrite
+            await _store.SetAsync(credential1, TestContext.Current.CancellationToken);
+            await _store.SetAsync(credential2, TestContext.Current.CancellationToken); // Overwrite
 
             // Assert
-            var retrieved = await _store.GetAsync(credential1.Identifier!);
+            var retrieved = await _store.GetAsync(credential1.Identifier!, TestContext.Current.CancellationToken);
             Assert.NotNull(retrieved);
             Assert.Equal(credential2.PublicKey, retrieved.PublicKey);
             Assert.Equal(credential2.PrivateKey, retrieved.PrivateKey);

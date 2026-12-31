@@ -34,7 +34,7 @@ namespace SharpAbp.Abp.TransformSecurityManagement
                 Size = 2048
             });
 
-            var credential = await _securityCredentialManager.GenerateAsync("Login");
+            var credential = await _securityCredentialManager.GenerateAsync("Login", TestContext.Current.CancellationToken);
 
             Assert.NotNull(credential);
             Assert.Equal(AbpTransformSecurityNames.RSA, credential.KeyType);
@@ -73,20 +73,20 @@ namespace SharpAbp.Abp.TransformSecurityManagement
                 Size = 2048, PublicKey = publicKey, PrivateKey = privateKey
             });
 
-            var generated = await _securityCredentialManager.GenerateAsync("Login");
+            var generated = await _securityCredentialManager.GenerateAsync("Login", TestContext.Current.CancellationToken);
 
             const string plaintext = "imported-vault-key-through-transform-security";
             var generatedCiphertext = rsa.EncryptFromBase64(generated.PublicKey, plaintext);
             Assert.Equal(plaintext, rsa.DecryptFromBase64(generated.PrivateKey, generatedCiphertext));
-            var restored = await GetRequiredService<ISecurityCredentialStore>().GetAsync(generated.Identifier);
+            var restored = await GetRequiredService<ISecurityCredentialStore>().GetAsync(generated.Identifier, TestContext.Current.CancellationToken);
             Assert.Equal(generated.PublicKey, restored.PublicKey);
             Assert.Equal(generated.PrivateKey, restored.PrivateKey);
             Assert.Equal(saved.Id.ToString("N"), restored.GetReferenceId());
             Assert.Equal(generated.GetRSAKeySize(), restored.GetRSAKeySize());
             Assert.Equal(generated.GetRSAPadding(), restored.GetRSAPadding());
             var encryption = GetRequiredService<ISecurityEncryptionService>();
-            var persistedCiphertext = await encryption.EncryptAsync(plaintext, restored.Identifier);
-            Assert.Equal(plaintext, await encryption.DecryptAsync(persistedCiphertext, restored.Identifier));
+            var persistedCiphertext = await encryption.EncryptAsync(plaintext, restored.Identifier, TestContext.Current.CancellationToken);
+            Assert.Equal(plaintext, await encryption.DecryptAsync(persistedCiphertext, restored.Identifier, TestContext.Current.CancellationToken));
             var original = await _rsaCredsAppService.GetDecryptKey(saved.Id);
             Assert.Equal(publicKey, original.PublicKey);
             Assert.Equal(privateKey, original.PrivateKey);
@@ -96,7 +96,7 @@ namespace SharpAbp.Abp.TransformSecurityManagement
         public async Task Vault_Deletion_Rejects_A_Key_Referenced_By_Transform_Security()
         {
             await _rsaCredsAppService.GenerateAsync(new GenerateRSACredsDto { Count = 1, Size = 2048 });
-            var credential = await _securityCredentialManager.GenerateAsync("Login");
+            var credential = await _securityCredentialManager.GenerateAsync("Login", TestContext.Current.CancellationToken);
             var keyId = Guid.Parse(credential.GetReferenceId());
 
             await Assert.ThrowsAsync<UserFriendlyException>(() => _rsaCredsAppService.DeleteAsync(keyId));
@@ -151,7 +151,7 @@ namespace SharpAbp.Abp.TransformSecurityManagement
         {
             var exception = await Assert.ThrowsAsync<AbpException>(() =>
             {
-                return _securityCredentialManager.GenerateAsync("UnknownBizType");
+                return _securityCredentialManager.GenerateAsync("UnknownBizType", TestContext.Current.CancellationToken);
             });
 
             Assert.Contains("Unsupported bizType", exception.Message);

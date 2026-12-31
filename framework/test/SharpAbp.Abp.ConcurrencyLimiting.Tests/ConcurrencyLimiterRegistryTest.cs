@@ -21,7 +21,7 @@ namespace SharpAbp.Abp.ConcurrencyLimiting
             var limiter = registry.Get(policy);
             var activeKey = new ConcurrencyLimitingPartitionKey("active", null);
             using var held = limiter.AttemptAcquire(activeKey);
-            var queued = limiter.AcquireAsync(activeKey).AsTask();
+            var queued = limiter.AcquireAsync(activeKey, cancellationToken: TestContext.Current.CancellationToken).AsTask();
             Assert.False(queued.IsCompleted);
 
             for (var i = 0; i < 100; i++)
@@ -66,7 +66,7 @@ namespace SharpAbp.Abp.ConcurrencyLimiting
                     }
                 }
                 Assert.True(deadline.Elapsed < TimeSpan.FromSeconds(5), "Native idle cleanup did not remove idle partitions.");
-                await Task.Delay(10);
+                await Task.Delay(10, TestContext.Current.CancellationToken);
             }
             Assert.False(queued.IsCompleted);
             using (var denied = limiter.AttemptAcquire(activeKey))
@@ -74,7 +74,7 @@ namespace SharpAbp.Abp.ConcurrencyLimiting
                 Assert.False(denied.IsAcquired);
             }
             held.Dispose();
-            using var released = await queued.WaitAsync(TimeSpan.FromSeconds(5));
+            using var released = await queued.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
             Assert.True(released.IsAcquired);
         }
 
@@ -115,10 +115,10 @@ namespace SharpAbp.Abp.ConcurrencyLimiting
             var key = services.GetRequiredService<ConcurrencyLimitingPartitionResolver>().Resolve(policy, new ConcurrencyLimitingContext());
             var limiter = registry.Get(policy);
             using var lease = limiter.AttemptAcquire(key);
-            var pending = limiter.AcquireAsync(key).AsTask();
+            var pending = limiter.AcquireAsync(key, cancellationToken: TestContext.Current.CancellationToken).AsTask();
             Assert.False(pending.IsCompleted);
             registry.Dispose();
-            using var failed = await pending.WaitAsync(TimeSpan.FromSeconds(5));
+            using var failed = await pending.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
             Assert.False(failed.IsAcquired);
             Assert.Throws<ObjectDisposedException>(() => registry.Get(policy));
         }

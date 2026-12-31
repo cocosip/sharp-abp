@@ -74,7 +74,7 @@ namespace SharpAbp.Abp.TransformSecurity.AspNetCore
             // Assert
             httpContext.Response.Body.Position = 0;
             using var reader = new StreamReader(httpContext.Response.Body, Encoding.UTF8, leaveOpen: true);
-            var responseBody = await reader.ReadToEndAsync();
+            var responseBody = await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
             Assert.Equal(StatusCodes.Status500InternalServerError, httpContext.Response.StatusCode);
             Assert.Equal("An unexpected fault happened.", responseBody);
             Assert.DoesNotContain("secret details", responseBody);
@@ -160,7 +160,7 @@ namespace SharpAbp.Abp.TransformSecurity.AspNetCore
             using var reader = new StreamReader(httpContext.Response.Body, Encoding.UTF8, leaveOpen: true);
             Assert.False(nextCalled);
             Assert.Equal(StatusCodes.Status200OK, httpContext.Response.StatusCode);
-            Assert.Equal(string.Empty, await reader.ReadToEndAsync());
+            Assert.Equal(string.Empty, await reader.ReadToEndAsync(TestContext.Current.CancellationToken));
         }
 
         [Fact]
@@ -194,7 +194,7 @@ namespace SharpAbp.Abp.TransformSecurity.AspNetCore
             httpContext.Response.Body.Position = 0;
             using var reader = new StreamReader(httpContext.Response.Body, Encoding.UTF8, leaveOpen: true);
             Assert.Equal(StatusCodes.Status400BadRequest, httpContext.Response.StatusCode);
-            Assert.Equal("invalid token request", await reader.ReadToEndAsync());
+            Assert.Equal("invalid token request", await reader.ReadToEndAsync(TestContext.Current.CancellationToken));
         }
     }
 }

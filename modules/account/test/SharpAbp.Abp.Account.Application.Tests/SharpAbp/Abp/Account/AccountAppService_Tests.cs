@@ -77,8 +77,7 @@ namespace SharpAbp.Abp.Account
 
             await _accountAppService.RegisterAsync(registerDto);
 
-            var user = await _identityUserRepository.FindByNormalizedUserNameAsync(
-                _lookupNormalizer.NormalizeName("bob.lee"));
+            var user = await _identityUserRepository.FindByNormalizedUserNameAsync(_lookupNormalizer.NormalizeName("bob.lee"), cancellationToken: TestContext.Current.CancellationToken);
 
             user.ShouldNotBeNull();
             user.UserName.ShouldBe("bob.lee");

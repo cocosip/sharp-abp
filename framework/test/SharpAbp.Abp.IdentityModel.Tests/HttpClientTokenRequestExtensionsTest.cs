@@ -37,7 +37,7 @@ public class HttpClientTokenRequestExtensionsTest
         request.Resource.Add("https://resource.example/b");
         request.Parameters.Add("custom", "value");
 
-        var response = await client.RequestExternalCredentialsTokenAsync(request);
+        var response = await client.RequestExternalCredentialsTokenAsync(request, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.False(response.IsError);
         Assert.Equal("issued-token", response.AccessToken);
@@ -63,7 +63,7 @@ public class HttpClientTokenRequestExtensionsTest
         }));
         using var client = new HttpMessageInvoker(handler);
 
-        var response = await client.RequestExternalCredentialsTokenAsync(CreateRequest());
+        var response = await client.RequestExternalCredentialsTokenAsync(CreateRequest(), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(response.IsError);
         Assert.Equal("invalid_grant", response.Error);
@@ -98,7 +98,7 @@ public class HttpClientTokenRequestExtensionsTest
         request.LoginProvider = provider;
         request.ProviderKey = key;
 
-        await Assert.ThrowsAsync<ArgumentException>(() => client.RequestExternalCredentialsTokenAsync(request));
+        await Assert.ThrowsAsync<ArgumentException>(() => client.RequestExternalCredentialsTokenAsync(request, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     private static ExternalCredentialsTokenRequest CreateRequest() => new()

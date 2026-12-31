@@ -209,7 +209,7 @@ namespace SharpAbp.Abp.FileStoring
 
             try
             {
-                Assert.True(started.Wait(TimeSpan.FromSeconds(10)));
+            Assert.True(started.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
                 cache.Dispose();
             }
             finally
@@ -243,7 +243,7 @@ namespace SharpAbp.Abp.FileStoring
                 var client = await retry;
                 var cached = await cache.GetOrAddAsync("key", () => Task.FromResult(new DisposableClient("unexpected")));
                 Assert.Same(client, cached);
-            });
+            }, TestContext.Current.CancellationToken);
         }
 
         [Fact]

@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using StackExchange.Redis;
 using Xunit;
@@ -9,7 +10,10 @@ namespace SharpAbp.Abp.OperationRateLimiting.RealInfrastructure
 {
     public class RedisAcceptanceFactAttribute : FactAttribute
     {
-        public RedisAcceptanceFactAttribute()
+        public RedisAcceptanceFactAttribute(
+            [CallerFilePath] string? sourceFilePath = null,
+            [CallerLineNumber] int sourceLineNumber = -1)
+            : base(sourceFilePath, sourceLineNumber)
         {
             if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("SHARP_ABP_OPERATION_REDIS")))
             {
@@ -45,9 +49,9 @@ namespace SharpAbp.Abp.OperationRateLimiting.RealInfrastructure
             start.Environment.Remove("SHARP_ABP_OPERATION_ACCEPTANCE_NAMESPACE");
             using (var process = Process.Start(start)!)
             {
-                var output = process.StandardOutput.ReadToEndAsync();
-                var errors = process.StandardError.ReadToEndAsync();
-                await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(30));
+                var output = process.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
+                var errors = process.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
+                await process.WaitForExitAsync(TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
                 var result = await output;
                 await errors;
                 Assert.Equal(2, process.ExitCode);

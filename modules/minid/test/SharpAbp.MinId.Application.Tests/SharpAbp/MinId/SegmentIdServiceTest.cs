@@ -17,8 +17,8 @@ namespace SharpAbp.MinId
         [Fact]
         public virtual async Task GetNextSegmentId_Test_Async()
         {
-            var segmentId1 = await _segmentIdService.GetNextSegmentIdAsync("default");
-            var segmentId2 = await _segmentIdService.GetNextSegmentIdAsync("default");
+            var segmentId1 = await _segmentIdService.GetNextSegmentIdAsync("default", TestContext.Current.CancellationToken);
+            var segmentId2 = await _segmentIdService.GetNextSegmentIdAsync("default", TestContext.Current.CancellationToken);
 
             Assert.NotEqual(segmentId1.MaxId, segmentId2.MaxId);
             Assert.True(segmentId1.MaxId < segmentId2.MaxId);
@@ -30,15 +30,15 @@ namespace SharpAbp.MinId
         [Fact]
         public virtual async Task Update_Should_Refresh_ConcurrencyStamp()
         {
-            var minIdInfo = await _minIdInfoRepository.FindByBizTypeAsync("default");
+            var minIdInfo = await _minIdInfoRepository.FindByBizTypeAsync("default", TestContext.Current.CancellationToken);
             Assert.NotNull(minIdInfo);
 
             var originalStamp = minIdInfo.ConcurrencyStamp;
 
             minIdInfo.UpdateMaxId(minIdInfo.MaxId + minIdInfo.Step);
-            await _minIdInfoRepository.UpdateAsync(minIdInfo);
+            await _minIdInfoRepository.UpdateAsync(minIdInfo, cancellationToken: TestContext.Current.CancellationToken);
 
-            var updated = await _minIdInfoRepository.FindByBizTypeAsync("default");
+            var updated = await _minIdInfoRepository.FindByBizTypeAsync("default", TestContext.Current.CancellationToken);
             Assert.NotNull(updated);
             Assert.NotEqual(originalStamp, updated.ConcurrencyStamp);
         }

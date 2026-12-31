@@ -23,8 +23,8 @@ namespace SharpAbp.Abp.OperationRateLimiting
                 .Select(_ => store.IncrementAsync("same-key", TimeSpan.FromMinutes(1), 1)));
             Assert.Equal(1, results.Count(result => result.IsAccepted));
             Assert.All(results, result => Assert.Equal(1, result.State.CurrentCount));
-            Assert.False((await store.IncrementAsync("ban", TimeSpan.FromMinutes(1), 0)).IsAccepted);
-            Assert.Null((await store.GetAsync("ban")).WindowEndUtc);
+            Assert.False((await store.IncrementAsync("ban", TimeSpan.FromMinutes(1), 0, TestContext.Current.CancellationToken)).IsAccepted);
+            Assert.Null((await store.GetAsync("ban", TestContext.Current.CancellationToken)).WindowEndUtc);
         }
 
         [Fact]
@@ -33,17 +33,17 @@ namespace SharpAbp.Abp.OperationRateLimiting
             var store = GetRequiredService<IOperationRateLimitingStore>();
             var clock = GetRequiredService<MutableClock>();
             var cache = GetRequiredService<ControllableCache>();
-            Assert.Null((await store.GetAsync("key")).WindowEndUtc);
+            Assert.Null((await store.GetAsync("key", TestContext.Current.CancellationToken)).WindowEndUtc);
             Assert.Equal(0, cache.Count);
-            var first = await store.IncrementAsync("key", TimeSpan.FromMinutes(1), 3);
+            var first = await store.IncrementAsync("key", TimeSpan.FromMinutes(1), 3, TestContext.Current.CancellationToken);
             clock.Now = clock.Now.AddSeconds(59);
-            var second = await store.IncrementAsync("key", TimeSpan.FromHours(1), 3);
+            var second = await store.IncrementAsync("key", TimeSpan.FromHours(1), 3, TestContext.Current.CancellationToken);
             Assert.Equal(first.State.WindowEndUtc, second.State.WindowEndUtc);
             Assert.All(cache.Deadlines.Values, deadline => Assert.Equal(new DateTimeOffset(first.State.WindowEndUtc!.Value), deadline));
             clock.Now = clock.Now.AddSeconds(1);
-            Assert.Equal(0, (await store.GetAsync("key")).CurrentCount);
+            Assert.Equal(0, (await store.GetAsync("key", TestContext.Current.CancellationToken)).CurrentCount);
             Assert.Equal(1, cache.Count);
-            var next = await store.IncrementAsync("key", TimeSpan.FromHours(1), 3);
+            var next = await store.IncrementAsync("key", TimeSpan.FromHours(1), 3, TestContext.Current.CancellationToken);
             Assert.Equal(1, next.State.CurrentCount);
             Assert.Equal(clock.Now.AddHours(1), next.State.WindowEndUtc);
         }
@@ -54,14 +54,14 @@ namespace SharpAbp.Abp.OperationRateLimiting
             var store = GetRequiredService<IOperationRateLimitingStore>();
             var cache = GetRequiredService<ControllableCache>();
             cache.FailRead = true;
-            await Assert.ThrowsAsync<IOException>(() => store.GetAsync("key"));
-            await Assert.ThrowsAsync<IOException>(() => store.IncrementAsync("key", TimeSpan.FromMinutes(1), 2));
+            await Assert.ThrowsAsync<IOException>(() => store.GetAsync("key", TestContext.Current.CancellationToken));
+            await Assert.ThrowsAsync<IOException>(() => store.IncrementAsync("key", TimeSpan.FromMinutes(1), 2, TestContext.Current.CancellationToken));
             cache.FailRead = false;
             cache.FailWrite = true;
-            await Assert.ThrowsAsync<IOException>(() => store.IncrementAsync("key", TimeSpan.FromMinutes(1), 2));
+            await Assert.ThrowsAsync<IOException>(() => store.IncrementAsync("key", TimeSpan.FromMinutes(1), 2, TestContext.Current.CancellationToken));
             cache.FailWrite = false;
             cache.FailRemove = true;
-            await Assert.ThrowsAsync<IOException>(() => store.ResetAsync("key"));
+            await Assert.ThrowsAsync<IOException>(() => store.ResetAsync("key", TestContext.Current.CancellationToken));
             using (var cancelled = new CancellationTokenSource())
             {
                 cancelled.Cancel();
@@ -70,7 +70,7 @@ namespace SharpAbp.Abp.OperationRateLimiting
             }
             var timedOut = new DistributedCacheOperationRateLimitingStore(GetRequiredService<IDistributedCache<OperationRateLimitingCacheItem>>(),
                 new FailingLock(), GetRequiredService<MutableClock>(), GetRequiredService<OperationRateLimitingConfiguration>());
-            await Assert.ThrowsAsync<TimeoutException>(() => timedOut.IncrementAsync("key", TimeSpan.FromMinutes(1), 1));
+            await Assert.ThrowsAsync<TimeoutException>(() => timedOut.IncrementAsync("key", TimeSpan.FromMinutes(1), 1, TestContext.Current.CancellationToken));
         }
 
         [Fact]
@@ -85,9 +85,9 @@ namespace SharpAbp.Abp.OperationRateLimiting
             }, new DistributedCacheEntryOptions
             {
                 AbsoluteExpiration = DateTimeOffset.UtcNow.AddMinutes(-1)
-            }, hideErrors: false, considerUow: false);
+            }, hideErrors: false, considerUow: false, token: TestContext.Current.CancellationToken);
 
-            await Assert.ThrowsAsync<InvalidOperationException>(() => store.GetAsync("malformed"));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => store.GetAsync("malformed", TestContext.Current.CancellationToken));
         }
 
         [Fact]
@@ -97,23 +97,23 @@ namespace SharpAbp.Abp.OperationRateLimiting
             var tenant = GetRequiredService<ICurrentTenant>();
             using (tenant.Change(Guid.NewGuid()))
             {
-                await checker.CheckAsync("one");
+                await checker.CheckAsync("one", cancellationToken: TestContext.Current.CancellationToken);
             }
             using (tenant.Change(Guid.NewGuid()))
             {
-                Assert.False(await checker.IsAllowedAsync("one"));
+                Assert.False(await checker.IsAllowedAsync("one", cancellationToken: TestContext.Current.CancellationToken));
             }
             var store = GetRequiredService<IOperationRateLimitingStore>();
             var distributedLock = GetRequiredService<IAbpDistributedLock>();
-            var handle = await distributedLock.TryAcquireAsync("race:lock", TimeSpan.FromSeconds(1));
-            var increment = store.IncrementAsync("race", TimeSpan.FromMinutes(1), 5);
-            var reset = store.ResetAsync("race");
-            await Task.Delay(30);
+            var handle = await distributedLock.TryAcquireAsync("race:lock", TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
+            var increment = store.IncrementAsync("race", TimeSpan.FromMinutes(1), 5, TestContext.Current.CancellationToken);
+            var reset = store.ResetAsync("race", TestContext.Current.CancellationToken);
+            await Task.Delay(30, TestContext.Current.CancellationToken);
             Assert.False(increment.IsCompleted);
             Assert.False(reset.IsCompleted);
             await handle!.DisposeAsync();
             await Task.WhenAll(increment, reset);
-            var state = await store.GetAsync("race");
+            var state = await store.GetAsync("race", TestContext.Current.CancellationToken);
             Assert.InRange(state.CurrentCount, 0, 1);
         }
     }

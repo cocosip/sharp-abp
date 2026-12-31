@@ -20,7 +20,7 @@ namespace SharpAbp.Abp.TransformSecurity
         [Fact]
         public async Task Generate_SM2_Async_Test()
         {
-            var securityCredential = await _securityCredentialManager.GenerateAsync("Login");
+            var securityCredential = await _securityCredentialManager.GenerateAsync("Login", TestContext.Current.CancellationToken);
             var cipherText = _sm2EncryptionService.Encrypt(securityCredential.PublicKey, "HelloWorld");
             var plainText = _sm2EncryptionService.Decrypt(securityCredential.PrivateKey, cipherText);
             Assert.Equal("HelloWorld", plainText);
@@ -29,13 +29,13 @@ namespace SharpAbp.Abp.TransformSecurity
         [Fact]
         public async Task Generate_SM2_Decrypt_Test_Async()
         {
-            var securityCredential = await _securityCredentialManager.GenerateAsync("Login");
+            var securityCredential = await _securityCredentialManager.GenerateAsync("Login", TestContext.Current.CancellationToken);
 
-            var result = await _securityEncryptionService.ValidateAsync(securityCredential.Identifier);
+            var result = await _securityEncryptionService.ValidateAsync(securityCredential.Identifier, TestContext.Current.CancellationToken);
             Assert.Equal(SecurityCredentialResultType.Success, result.Result);
 
-            var cipherText = await _securityEncryptionService.EncryptAsync("SharpAbp", securityCredential.Identifier);
-            var plainText = await _securityEncryptionService.DecryptAsync(cipherText, securityCredential.Identifier);
+            var cipherText = await _securityEncryptionService.EncryptAsync("SharpAbp", securityCredential.Identifier, TestContext.Current.CancellationToken);
+            var plainText = await _securityEncryptionService.DecryptAsync(cipherText, securityCredential.Identifier, TestContext.Current.CancellationToken);
             Assert.Equal("SharpAbp", plainText);
         }
     }

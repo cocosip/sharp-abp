@@ -34,7 +34,7 @@ public class DefaultSegmentIdServiceTest
         _repository.FindByBizTypeAsync("orders", Arg.Any<CancellationToken>()).Returns(info);
         var service = Create(new MinIdOptions { LoadingPercent = percent });
 
-        var segment = await service.GetNextSegmentIdAsync("orders");
+        var segment = await service.GetNextSegmentIdAsync("orders", TestContext.Current.CancellationToken);
 
         Assert.Equal(100L + step, info.MaxId);
         Assert.Equal(100, segment.CurrentId);
@@ -67,7 +67,7 @@ public class DefaultSegmentIdServiceTest
         var info = new MinIdInfo(Guid.NewGuid(), "orders", 50, 10, 2, 2);
         _repository.FindByBizTypeAsync("orders", Arg.Any<CancellationToken>()).Returns(info);
 
-        await Assert.ThrowsAsync<AbpException>(() => Create(new MinIdOptions()).GetNextSegmentIdAsync("orders"));
+        await Assert.ThrowsAsync<AbpException>(() => Create(new MinIdOptions()).GetNextSegmentIdAsync("orders", TestContext.Current.CancellationToken));
 
         Assert.Equal(50, info.MaxId);
         await _repository.DidNotReceive().UpdateAsync(Arg.Any<MinIdInfo>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
@@ -79,7 +79,7 @@ public class DefaultSegmentIdServiceTest
         var info = new MinIdInfo(Guid.NewGuid(), "orders", long.MaxValue - 5, 10, 1, 0);
         _repository.FindByBizTypeAsync("orders", Arg.Any<CancellationToken>()).Returns(info);
 
-        await Assert.ThrowsAsync<OverflowException>(() => Create(new MinIdOptions()).GetNextSegmentIdAsync("orders"));
+        await Assert.ThrowsAsync<OverflowException>(() => Create(new MinIdOptions()).GetNextSegmentIdAsync("orders", TestContext.Current.CancellationToken));
 
         Assert.Equal(long.MaxValue - 5, info.MaxId);
         await _repository.DidNotReceive().UpdateAsync(Arg.Any<MinIdInfo>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
@@ -92,7 +92,7 @@ public class DefaultSegmentIdServiceTest
     {
         var service = Create(new MinIdOptions());
 
-        var error = await Assert.ThrowsAsync<AbpException>(() => service.GetNextSegmentIdAsync("missing"));
+        var error = await Assert.ThrowsAsync<AbpException>(() => service.GetNextSegmentIdAsync("missing", TestContext.Current.CancellationToken));
 
         Assert.Contains("not registered", error.Message);
         await _unitOfWork.Received(1).RollbackAsync(Arg.Any<CancellationToken>());
@@ -105,7 +105,7 @@ public class DefaultSegmentIdServiceTest
         _repository.FindByBizTypeAsync("orders", Arg.Any<CancellationToken>()).ThrowsAsync(new AbpDbConcurrencyException());
         var service = Create(new MinIdOptions { ConflictRetryCount = 2 });
 
-        var error = await Assert.ThrowsAsync<AbpException>(() => service.GetNextSegmentIdAsync("orders"));
+        var error = await Assert.ThrowsAsync<AbpException>(() => service.GetNextSegmentIdAsync("orders", TestContext.Current.CancellationToken));
 
         Assert.Contains("after 2 attempts", error.Message);
         await _repository.Received(2).FindByBizTypeAsync("orders", Arg.Any<CancellationToken>());
@@ -118,7 +118,7 @@ public class DefaultSegmentIdServiceTest
         _repository.FindByBizTypeAsync("orders", Arg.Any<CancellationToken>()).ThrowsAsync(new InvalidOperationException("original"));
         _unitOfWork.RollbackAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new InvalidOperationException("rollback"));
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => Create(new MinIdOptions()).GetNextSegmentIdAsync("orders"));
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => Create(new MinIdOptions()).GetNextSegmentIdAsync("orders", TestContext.Current.CancellationToken));
 
         Assert.Equal("original", error.Message);
     }

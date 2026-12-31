@@ -53,7 +53,7 @@ public class ProfileAppServiceTest : AccountApplicationTestBase
         {
             var result = await manager.CreateAsync(new IdentityUser(id, "passwordless", "passwordless@example.com"));
             Assert.True(result.Succeeded);
-            await unitOfWork.CompleteAsync();
+            await unitOfWork.CompleteAsync(TestContext.Current.CancellationToken);
         }
         using var principal = GetRequiredService<ICurrentPrincipalAccessor>().Change(new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(AbpClaimTypes.UserId, id.ToString())], "test")));

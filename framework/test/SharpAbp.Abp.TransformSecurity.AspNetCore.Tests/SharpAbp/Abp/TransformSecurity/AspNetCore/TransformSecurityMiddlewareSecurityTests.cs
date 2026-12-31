@@ -33,7 +33,7 @@ namespace SharpAbp.Abp.TransformSecurity.AspNetCore
             await middleware.InvokeAsync(context, _ => Task.CompletedTask);
 
             context.Response.Body.Position = 0;
-            var body = await new StreamReader(context.Response.Body).ReadToEndAsync();
+            var body = await new StreamReader(context.Response.Body).ReadToEndAsync(TestContext.Current.CancellationToken);
 
             Assert.Equal(StatusCodes.Status500InternalServerError, context.Response.StatusCode);
             Assert.Equal("An unexpected fault happened.", body);
@@ -60,7 +60,7 @@ namespace SharpAbp.Abp.TransformSecurity.AspNetCore
             await middleware.InvokeAsync(context, _ => Task.CompletedTask);
 
             context.Response.Body.Position = 0;
-            var body = await new StreamReader(context.Response.Body).ReadToEndAsync();
+            var body = await new StreamReader(context.Response.Body).ReadToEndAsync(TestContext.Current.CancellationToken);
 
             Assert.Equal(StatusCodes.Status400BadRequest, context.Response.StatusCode);
             Assert.Equal("The transform security request is invalid.", body);
@@ -81,10 +81,10 @@ namespace SharpAbp.Abp.TransformSecurity.AspNetCore
             context.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes(body));
             context.Request.ContentLength = context.Request.Body.Length;
 
-            await handler.HandleAsync(context, "identifier-1");
+            await handler.HandleAsync(context, "identifier-1", TestContext.Current.CancellationToken);
 
             context.Request.Body.Position = 0;
-            var rewrittenBody = await new StreamReader(context.Request.Body).ReadToEndAsync();
+            var rewrittenBody = await new StreamReader(context.Request.Body).ReadToEndAsync(TestContext.Current.CancellationToken);
 
             Assert.Contains("grant_type=password", rewrittenBody);
             Assert.Contains("scope=read", rewrittenBody);

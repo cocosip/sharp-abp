@@ -64,7 +64,7 @@ public class MinIdManagementTest : MinIdApplicationTestBase
         });
         var allocator = new DefaultSegmentIdService(NullLogger<DefaultSegmentIdService>.Instance,
             Options.Create(new MinIdOptions()), sqliteManager, GetRequiredService<IMinIdInfoRepository>());
-        var reserved = await allocator.GetNextSegmentIdAsync("billing");
+        var reserved = await allocator.GetNextSegmentIdAsync("billing", TestContext.Current.CancellationToken);
         Assert.Equal(110, reserved.MaxId);
 
         var updated = await service.UpdateAsync(created.Id, new UpdateMinIdInfoDto
@@ -76,7 +76,7 @@ public class MinIdManagementTest : MinIdApplicationTestBase
         Assert.Equal(20, updated.Step);
         Assert.Equal(2, updated.Delta);
         Assert.Equal(1, updated.Remainder);
-        var next = await allocator.GetNextSegmentIdAsync("billing");
+        var next = await allocator.GetNextSegmentIdAsync("billing", TestContext.Current.CancellationToken);
         Assert.Equal(110, next.CurrentId);
         Assert.Equal(130, next.MaxId);
     }
@@ -128,12 +128,12 @@ public class MinIdManagementTest : MinIdApplicationTestBase
         var page = await service.GetPagedListAsync(new MinIdTokenPagedRequestDto { BizType = "orders", Token = "token123" });
         Assert.Equal(1, page.TotalCount);
         Assert.Equal(created.Id, Assert.Single(page.Items).Id);
-        Assert.True(await validator.ValidateAsync("orders", "token123"));
-        await validator.ValidateTokenAsync("orders", "token123");
+        Assert.True(await validator.ValidateAsync("orders", "token123", TestContext.Current.CancellationToken));
+        await validator.ValidateTokenAsync("orders", "token123", TestContext.Current.CancellationToken);
 
         await service.DeleteAsync(created.Id);
 
-        Assert.False(await validator.ValidateAsync("orders", "token123"));
-        await Assert.ThrowsAnyAsync<AbpException>(() => validator.ValidateTokenAsync("orders", "token123"));
+        Assert.False(await validator.ValidateAsync("orders", "token123", TestContext.Current.CancellationToken));
+        await Assert.ThrowsAnyAsync<AbpException>(() => validator.ValidateTokenAsync("orders", "token123", TestContext.Current.CancellationToken));
     }
 }

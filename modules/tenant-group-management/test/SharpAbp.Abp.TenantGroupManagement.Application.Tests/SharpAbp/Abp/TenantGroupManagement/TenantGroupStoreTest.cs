@@ -33,7 +33,7 @@ namespace SharpAbp.Abp.TenantGroupManagement
         public async Task TenantGroup_Curd_Test_Async()
         {
             var tenant = await _tenantManager.CreateAsync("default");
-            await _tenantRepository.InsertAsync(tenant);
+            await _tenantRepository.InsertAsync(tenant, cancellationToken: TestContext.Current.CancellationToken);
 
             using (_currentTenant.Change(tenant.Id))
             {

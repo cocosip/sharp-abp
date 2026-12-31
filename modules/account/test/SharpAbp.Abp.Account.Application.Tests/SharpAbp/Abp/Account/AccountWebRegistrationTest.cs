@@ -186,7 +186,7 @@ public class AccountWebRegistrationTest : AccountWebTest
         Assert.Equal("#registered", response.RouteValues["ReturnUrlHash"]);
         Assert.Single(Alerts);
         Assert.NotNull(external ? await Users.FindByLoginAsync("Provider", "external-key") : await Users.FindByIdAsync(user.Id.ToString()));
-        await unitOfWork.CompleteAsync();
+        await unitOfWork.CompleteAsync(TestContext.Current.CancellationToken);
         await SignIn.DidNotReceiveWithAnyArgs().SignInAsync(default, false, default);
     }
 

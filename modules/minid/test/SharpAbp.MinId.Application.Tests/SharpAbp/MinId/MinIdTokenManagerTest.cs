@@ -31,13 +31,13 @@ public class MinIdTokenManagerTest
 
         if (duplicate)
         {
-            var error = await Assert.ThrowsAsync<AbpException>(() => manager.CreateAsync(token));
+            var error = await Assert.ThrowsAsync<AbpException>(() => manager.CreateAsync(token, TestContext.Current.CancellationToken));
             Assert.DoesNotContain(token.Token, error.Message);
             Assert.Contains("orders", error.Message);
         }
         else
         {
-            Assert.Same(token, await manager.CreateAsync(token));
+            Assert.Same(token, await manager.CreateAsync(token, TestContext.Current.CancellationToken));
         }
 
         Assert.NotEmpty(log.Values);
@@ -67,13 +67,13 @@ public class MinIdTokenManagerTest
 
         if (duplicate)
         {
-            var error = await Assert.ThrowsAsync<AbpException>(() => manager.UpdateAsync(token.Id, "orders", newToken, "updated"));
+            var error = await Assert.ThrowsAsync<AbpException>(() => manager.UpdateAsync(token.Id, "orders", newToken, "updated", TestContext.Current.CancellationToken));
             Assert.DoesNotContain(newToken, error.Message);
             Assert.Contains("orders", error.Message);
         }
         else
         {
-            Assert.Equal(newToken, (await manager.UpdateAsync(token.Id, "orders", newToken, "updated")).Token);
+            Assert.Equal(newToken, (await manager.UpdateAsync(token.Id, "orders", newToken, "updated", TestContext.Current.CancellationToken)).Token);
         }
 
         Assert.NotEmpty(log.Values);

@@ -91,7 +91,7 @@ public class AliyunFileProviderTest : AbpFileStoringAllTestBase
                 Assert.Equal("file", requested.Key);
                 Assert.Equal(new byte[] { 3, 1, 4 }, ((MemoryStream)result).ToArray());
                 Assert.Equal(0, result.Position);
-                Assert.Equal(new byte[] { 3, 1, 4 }, await File.ReadAllBytesAsync(path));
+                Assert.Equal(new byte[] { 3, 1, 4 }, await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken));
             }
             else
             {

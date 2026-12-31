@@ -76,23 +76,23 @@ namespace SharpAbp.Abp.FileStoringManagement.EntityFrameworkCore
 
             using (_currentTenant.Change(tenantId))
             {
-                await _fileStoringContainerRepository.InsertAsync(container, true);
+                await _fileStoringContainerRepository.InsertAsync(container, true, TestContext.Current.CancellationToken);
             }
 
             using (_currentTenant.Change(null))
             {
-                var queryContainer1 = await _fileStoringContainerRepository.FindByNameAsync("default");
+                var queryContainer1 = await _fileStoringContainerRepository.FindByNameAsync("default", cancellationToken: TestContext.Current.CancellationToken);
                 Assert.Null(queryContainer1);
             }
 
             using (_currentTenant.Change(tenantId))
             {
-                var queryContainer1 = await _fileStoringContainerRepository.FindByNameAsync("default");
+                var queryContainer1 = await _fileStoringContainerRepository.FindByNameAsync("default", cancellationToken: TestContext.Current.CancellationToken);
                 Assert.Equal(container.Id, queryContainer1.Id);
                 Assert.Equal(container.Name, queryContainer1.Name);
                 Assert.Equal(container.Items.Count, queryContainer1.Items.Count);
 
-                var queryContainer2 = await _fileStoringContainerRepository.GetAsync(container.Id, includeDetails: true);
+                var queryContainer2 = await _fileStoringContainerRepository.GetAsync(container.Id, includeDetails: true, cancellationToken: TestContext.Current.CancellationToken);
                 Assert.NotNull(queryContainer2);
                 Assert.Equal(container.Items.Count, queryContainer2.Items.Count);
 
@@ -100,7 +100,7 @@ namespace SharpAbp.Abp.FileStoringManagement.EntityFrameworkCore
 
             using (_dataFilter.Disable())
             {
-                var queryContainer1 = await _fileStoringContainerRepository.FindByNameAsync("default");
+                var queryContainer1 = await _fileStoringContainerRepository.FindByNameAsync("default", cancellationToken: TestContext.Current.CancellationToken);
                 Assert.Equal(container.Id, queryContainer1.Id);
                 Assert.Equal(container.Name, queryContainer1.Name);
                 Assert.Equal(container.Items.Count, queryContainer1.Items.Count);

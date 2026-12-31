@@ -90,7 +90,7 @@ namespace SharpAbp.Abp.Data.SqlBuilder
             var inputData = new TestEntity { Id = 1, Name = "Test" };
 
             // Act
-            var result = await _service.ConvertParameterAsync(provider, inputData);
+            var result = await _service.ConvertParameterAsync(provider, inputData, cancellationToken: TestContext.Current.CancellationToken);
 
             // Assert
             // Since no contributors are registered, the result should be the original input data

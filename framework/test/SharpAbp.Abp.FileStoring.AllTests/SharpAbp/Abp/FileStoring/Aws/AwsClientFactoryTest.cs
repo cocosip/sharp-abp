@@ -42,8 +42,7 @@ public class AwsClientFactoryTest : AbpFileStoringAllTestBase
         configuration.Policy = "{}";
         configuration.TemporaryCredentialsCacheKey = Guid.NewGuid().ToString("N");
         var encryption = GetRequiredService<IStringEncryptionService>();
-        await GetRequiredService<IDistributedCache<AwsTemporaryCredentialsCacheItem>>().SetAsync(configuration.TemporaryCredentialsCacheKey,
-            new AwsTemporaryCredentialsCacheItem(encryption.Encrypt("session-access"), encryption.Encrypt("session-secret"), encryption.Encrypt("session-token")));
+        await GetRequiredService<IDistributedCache<AwsTemporaryCredentialsCacheItem>>().SetAsync(configuration.TemporaryCredentialsCacheKey, new AwsTemporaryCredentialsCacheItem(encryption.Encrypt("session-access"), encryption.Encrypt("session-secret"), encryption.Encrypt("session-token")), token: TestContext.Current.CancellationToken);
 
         using var client = await GetRequiredService<IAmazonS3ClientFactory>().GetAmazonS3Client(configuration);
         var signed = Uri.UnescapeDataString(client.GetPreSignedURL(new GetPreSignedUrlRequest { BucketName = "bucket", Key = "file", Expires = DateTime.UtcNow.AddMinutes(5) }));

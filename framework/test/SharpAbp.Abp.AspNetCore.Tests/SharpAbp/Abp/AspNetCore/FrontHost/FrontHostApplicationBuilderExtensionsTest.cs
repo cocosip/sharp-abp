@@ -45,7 +45,7 @@ namespace SharpAbp.Abp.AspNetCore.FrontHost.Tests
             var path = Path.GetTempFileName();
             try
             {
-                await File.WriteAllTextAsync(path, "front-host-page", Encoding.UTF8);
+                await File.WriteAllTextAsync(path, "front-host-page", Encoding.UTF8, TestContext.Current.CancellationToken);
                 var page = new FrontApplicationPage
                 {
                     Path = path,
@@ -62,7 +62,7 @@ namespace SharpAbp.Abp.AspNetCore.FrontHost.Tests
                 httpContext.Response.Body.Position = 0;
                 using var reader = new StreamReader(httpContext.Response.Body, Encoding.UTF8, leaveOpen: true);
                 Assert.Equal("text/plain", httpContext.Response.ContentType);
-                Assert.Equal("front-host-page", await reader.ReadToEndAsync());
+                Assert.Equal("front-host-page", await reader.ReadToEndAsync(TestContext.Current.CancellationToken));
             }
             finally
             {
@@ -269,7 +269,7 @@ namespace SharpAbp.Abp.AspNetCore.FrontHost.Tests
                 var linkPath = Path.Combine(safeDir, "index.txt");
                 Directory.CreateDirectory(safeDir);
                 Directory.CreateDirectory(outsidePath);
-                await File.WriteAllTextAsync(outsideFile, "secret", Encoding.UTF8);
+                await File.WriteAllTextAsync(outsideFile, "secret", Encoding.UTF8, TestContext.Current.CancellationToken);
 
                 if (!TryCreateFileSymbolicLink(linkPath, outsideFile))
                 {
@@ -289,7 +289,7 @@ namespace SharpAbp.Abp.AspNetCore.FrontHost.Tests
                 httpContext.Response.Body.Position = 0;
                 using var reader = new StreamReader(httpContext.Response.Body, Encoding.UTF8, leaveOpen: true);
                 Assert.Equal(StatusCodes.Status404NotFound, httpContext.Response.StatusCode);
-                Assert.Equal(string.Empty, await reader.ReadToEndAsync());
+                Assert.Equal(string.Empty, await reader.ReadToEndAsync(TestContext.Current.CancellationToken));
             }
             finally
             {

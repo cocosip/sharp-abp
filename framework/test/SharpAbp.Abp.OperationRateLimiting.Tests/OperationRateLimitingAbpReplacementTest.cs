@@ -44,13 +44,13 @@ namespace SharpAbp.Abp.OperationRateLimiting
                 Assert.IsType<ReplacementAbpProvider>(application.ServiceProvider.GetRequiredService<IOperationRateLimitingPolicyProvider>());
                 Assert.IsType<ReplacementAbpFormatter>(application.ServiceProvider.GetRequiredService<IOperationRateLimitingFormatter>());
                 var checker = application.ServiceProvider.GetRequiredService<IOperationRateLimitingChecker>();
-                Assert.True(await checker.IsAllowedAsync("race"));
-                await checker.CheckAsync("race");
-                Assert.False((await checker.GetStatusAsync("race")).IsAllowed);
-                var error = await Assert.ThrowsAsync<OperationRateLimitExceededException>(() => checker.CheckAsync("race"));
+                Assert.True(await checker.IsAllowedAsync("race", cancellationToken: TestContext.Current.CancellationToken));
+                await checker.CheckAsync("race", cancellationToken: TestContext.Current.CancellationToken);
+                Assert.False((await checker.GetStatusAsync("race", cancellationToken: TestContext.Current.CancellationToken)).IsAllowed);
+                var error = await Assert.ThrowsAsync<OperationRateLimitExceededException>(() => checker.CheckAsync("race", cancellationToken: TestContext.Current.CancellationToken));
                 Assert.Equal("replacement-duration", error.Data["RetryDescription"]);
-                await checker.ResetAsync("race");
-                Assert.True(await checker.IsAllowedAsync("race"));
+                await checker.ResetAsync("race", cancellationToken: TestContext.Current.CancellationToken);
+                Assert.True(await checker.IsAllowedAsync("race", cancellationToken: TestContext.Current.CancellationToken));
                 application.Shutdown();
             }
         }

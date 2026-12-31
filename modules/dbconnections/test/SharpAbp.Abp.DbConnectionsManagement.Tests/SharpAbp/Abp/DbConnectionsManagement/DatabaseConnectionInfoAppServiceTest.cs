@@ -34,7 +34,7 @@ namespace SharpAbp.Abp.DbConnectionsManagement
             Assert.Equal(databaseConnectionInfo1.DatabaseProvider, databaseConnectionInfo1_1.DatabaseProvider);
             Assert.Equal(databaseConnectionInfo1.ConnectionString, databaseConnectionInfo1_1.ConnectionString);
 
-            var c0 = await _databaseConnectionInfoCacheManager.GetAsync("mysql");
+            var c0 = await _databaseConnectionInfoCacheManager.GetAsync("mysql", TestContext.Current.CancellationToken);
             Assert.Equal("mysql", c0.Name);
 
             await _databaseConnectionInfoAppService.UpdateAsync(d1.Id, new UpdateDatabaseConnectionInfoDto()
@@ -58,10 +58,10 @@ namespace SharpAbp.Abp.DbConnectionsManagement
             Assert.NotNull(databaseConnectionInfo2_2);
 
 
-            var c1 = await _databaseConnectionInfoCacheManager.GetAsync("mypg");
+            var c1 = await _databaseConnectionInfoCacheManager.GetAsync("mypg", TestContext.Current.CancellationToken);
             Assert.NotNull(c1);
 
-            var c2 = await _databaseConnectionInfoCacheManager.GetAsync("postgresql");
+            var c2 = await _databaseConnectionInfoCacheManager.GetAsync("postgresql", TestContext.Current.CancellationToken);
             Assert.Null(c2);
 
         }

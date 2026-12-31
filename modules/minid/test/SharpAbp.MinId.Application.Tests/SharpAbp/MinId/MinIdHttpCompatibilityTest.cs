@@ -115,9 +115,8 @@ public class MinIdHttpCompatibilityTest : IAsyncLifetime
 
         var found = await proxy.FindAsync(new FindMinIdTokenDto { BizType = "orders", Token = "minidsecret" });
         var page = await proxy.GetPagedListAsync(new MinIdTokenPagedRequestDto { BizType = "orders", Token = "minidsecret" });
-        using var dtoResponse = await _client.PostAsJsonAsync("api/minid/minid-token/find-by-token",
-            new FindMinIdTokenDto { BizType = "orders", Token = "minidsecret" });
-        var dtoResult = await dtoResponse.Content.ReadFromJsonAsync<MinIdTokenDto>();
+        using var dtoResponse = await _client.PostAsJsonAsync("api/minid/minid-token/find-by-token", new FindMinIdTokenDto { BizType = "orders", Token = "minidsecret" }, cancellationToken: TestContext.Current.CancellationToken);
+        var dtoResult = await dtoResponse.Content.ReadFromJsonAsync<MinIdTokenDto>(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal("minidsecret", found.Token);
         Assert.Equal("minidsecret", Assert.Single(page.Items).Token);
@@ -141,11 +140,11 @@ public class MinIdHttpCompatibilityTest : IAsyncLifetime
     {
         _client.DefaultRequestHeaders.Add("X-MinId-Token", "minidsecret");
 
-        var result = await _client.GetFromJsonAsync<MinIdResponse<long>>("api/minid/id/nextId?bizType=orders");
-        var simple = await _client.GetFromJsonAsync<long>("api/minid/id/simple/nextId?bizType=orders");
-        var batch = await _client.GetFromJsonAsync<MinIdResponse<List<long>>>("api/minid/id/batch-nextId?bizType=orders&batchSize=3");
-        var simpleBatch = await _client.GetFromJsonAsync<List<long>>("api/minid/id/simple/batch-nextId?bizType=orders&batchSize=3");
-        var segment = await _client.GetFromJsonAsync<SegmentIdDto>("api/minid/id/next-segmentId?bizType=orders");
+        var result = await _client.GetFromJsonAsync<MinIdResponse<long>>("api/minid/id/nextId?bizType=orders", cancellationToken: TestContext.Current.CancellationToken);
+        var simple = await _client.GetFromJsonAsync<long>("api/minid/id/simple/nextId?bizType=orders", cancellationToken: TestContext.Current.CancellationToken);
+        var batch = await _client.GetFromJsonAsync<MinIdResponse<List<long>>>("api/minid/id/batch-nextId?bizType=orders&batchSize=3", cancellationToken: TestContext.Current.CancellationToken);
+        var simpleBatch = await _client.GetFromJsonAsync<List<long>>("api/minid/id/simple/batch-nextId?bizType=orders&batchSize=3", cancellationToken: TestContext.Current.CancellationToken);
+        var segment = await _client.GetFromJsonAsync<SegmentIdDto>("api/minid/id/next-segmentId?bizType=orders", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(result.Success);
         Assert.Equal(42, result.Data);
@@ -177,7 +176,7 @@ public class MinIdHttpCompatibilityTest : IAsyncLifetime
         _client.DefaultRequestHeaders.Authorization = null;
         _client.DefaultRequestHeaders.Add("X-MinId-Token", "minidsecret");
 
-        using var response = await _client.GetAsync("api/minid/id/nextId?bizType=orders");
+        using var response = await _client.GetAsync("api/minid/id/nextId?bizType=orders", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }

@@ -24,7 +24,7 @@ namespace SharpAbp.MinId
                 Remark = "cache regression test"
             });
 
-            Assert.True(await _tokenValidator.ValidateAsync("default", "oldtoken"));
+            Assert.True(await _tokenValidator.ValidateAsync("default", "oldtoken", TestContext.Current.CancellationToken));
 
             await _tokenAppService.UpdateAsync(created.Id, new UpdateMinIdTokenDto
             {
@@ -33,8 +33,8 @@ namespace SharpAbp.MinId
                 Remark = "cache regression test"
             });
 
-            Assert.False(await _tokenValidator.ValidateAsync("default", "oldtoken"));
-            Assert.True(await _tokenValidator.ValidateAsync("default", "newtoken"));
+            Assert.False(await _tokenValidator.ValidateAsync("default", "oldtoken", TestContext.Current.CancellationToken));
+            Assert.True(await _tokenValidator.ValidateAsync("default", "newtoken", TestContext.Current.CancellationToken));
         }
     }
 }

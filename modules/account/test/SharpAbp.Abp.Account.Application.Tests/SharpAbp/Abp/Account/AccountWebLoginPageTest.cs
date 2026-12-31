@@ -242,7 +242,7 @@ public class AccountWebLoginPageTest : AccountWebTest
             Assert.Equal("./Login", Assert.IsType<RedirectToPageResult>(result).PageName);
             Assert.Single(Alerts);
         }
-        await unitOfWork.CompleteAsync();
+        await unitOfWork.CompleteAsync(TestContext.Current.CancellationToken);
         await SignIn.DidNotReceiveWithAnyArgs().SignInAsync(default, false, default);
     }
 

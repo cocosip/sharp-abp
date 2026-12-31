@@ -24,7 +24,7 @@ namespace SharpAbp.Abp.MapTenancyManagement
         [Fact]
         public async Task FindByTenantIdAsync_Returns_CodeInfo_FromStore()
         {
-            var tenant = await _tenantRepository.FindByNameAsync(_tenantNormalizer.NormalizeName("tenant1"));
+            var tenant = await _tenantRepository.FindByNameAsync(_tenantNormalizer.NormalizeName("tenant1"), cancellationToken: TestContext.Current.CancellationToken);
             await _mapTenantAppService.CreateAsync(new CreateMapTenantDto(tenant.Id, tenant.Name, "100", "200"));
 
             var result = await _mapTenantCodeProvider.FindByTenantIdAsync(tenant.Id);

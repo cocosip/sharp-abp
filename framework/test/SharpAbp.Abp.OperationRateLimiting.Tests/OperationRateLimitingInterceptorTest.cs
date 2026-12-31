@@ -32,7 +32,7 @@ namespace SharpAbp.Abp.OperationRateLimiting
         public async Task Unique_token_and_async_method_requirements_are_explicit()
         {
             var service = GetRequiredService<ParameterOperations>();
-            await Assert.ThrowsAsync<OperationRateLimitingConfigurationException>(() => service.Tokens(default, default));
+            await Assert.ThrowsAsync<OperationRateLimitingConfigurationException>(() => service.Tokens(TestContext.Current.CancellationToken, default));
             Assert.Throws<OperationRateLimitingConfigurationException>(() => service.Sync());
             await Assert.ThrowsAsync<OperationRateLimitingConfigurationException>(async () => await service.Value());
             using (var cancelled = new CancellationTokenSource())

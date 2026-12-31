@@ -191,7 +191,7 @@ public class OpenIddictExtensionPropertiesTest : OpenIddictApplicationTestBase
         using (var unit = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: false))
         {
             await custom.UpdateAsync(created.Id, update);
-            await unit.CompleteAsync();
+            await unit.CompleteAsync(TestContext.Current.CancellationToken);
         }
 
         var loaded = await service.GetAsync(created.Id);

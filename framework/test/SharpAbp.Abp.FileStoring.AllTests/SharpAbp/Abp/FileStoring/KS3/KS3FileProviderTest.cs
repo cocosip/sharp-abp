@@ -147,7 +147,7 @@ public class KS3FileProviderTest : AbpFileStoringAllTestBase
                 Assert.Equal("file", deleted.Key);
                 Assert.Equal(new byte[] { 3, 1, 4 }, ((MemoryStream)content).ToArray());
                 Assert.Equal(0, content.Position);
-                Assert.Equal(new byte[] { 3, 1, 4 }, await File.ReadAllBytesAsync(path));
+                Assert.Equal(new byte[] { 3, 1, 4 }, await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken));
                 Assert.All(responseStreams, stream => Assert.False(stream.CanRead));
             }
             else

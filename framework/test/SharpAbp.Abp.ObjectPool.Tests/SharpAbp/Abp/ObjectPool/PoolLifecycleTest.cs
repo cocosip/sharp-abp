@@ -25,7 +25,7 @@ public class PoolLifecycleTest
             return new Policy();
         });
         release.SetResult();
-        await descendant.WaitAsync(TimeSpan.FromSeconds(5));
+        await descendant.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.NotNull(owner.GetPool("reused", new Policy()));
     }
 
@@ -123,7 +123,7 @@ public class PoolLifecycleTest
         });
         var pool = owner.GetAsyncObjectPool("cleanup", new CallbackPolicy());
         pool.Return(item);
-        await Task.Run(() => owner.RemoveAll()).WaitAsync(TimeSpan.FromSeconds(5));
+        await Task.Run(() => owner.RemoveAll()).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.Equal(1, item.Disposals);
         owner.Dispose();
     }
@@ -155,18 +155,18 @@ public class PoolLifecycleTest
             Assert.True(release.Wait(TimeSpan.FromSeconds(10)));
             return new Policy();
         }));
-        Assert.True(entered.Wait(TimeSpan.FromSeconds(10)));
-        var removal = Task.Run(() => { if (dispose) owner.Dispose(); else owner.RemovePool<Item>("pending"); });
+            Assert.True(entered.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+        var removal = Task.Run(() => { if (dispose) owner.Dispose(); else owner.RemovePool<Item>("pending"); }, TestContext.Current.CancellationToken);
         try
         {
-            Assert.NotSame(removal, await Task.WhenAny(removal, Task.Delay(100)));
+            Assert.NotSame(removal, await Task.WhenAny(removal, Task.Delay(100, TestContext.Current.CancellationToken)));
         }
         finally
         {
             release.Set();
         }
-        var pool = await get.WaitAsync(TimeSpan.FromSeconds(10));
-        await removal.WaitAsync(TimeSpan.FromSeconds(10));
+        var pool = await get.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        await removal.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Assert.Throws<ObjectDisposedException>(() => pool.Get());
         owner.Dispose();
     }
@@ -280,8 +280,8 @@ public class PoolLifecycleTest
         caller.Start();
         try
         {
-            Assert.True(context.CallbackAvailable.Wait(TimeSpan.FromSeconds(5)));
-            Assert.True(returned.Wait(TimeSpan.FromSeconds(2)), "GetAsync blocked the caller while async cleanup awaited its context.");
+            Assert.True(context.CallbackAvailable.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+            Assert.True(returned.Wait(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken), "GetAsync blocked the caller while async cleanup awaited its context.");
         }
         finally
         {
@@ -346,8 +346,8 @@ public class PoolLifecycleTest
         caller.Start();
         try
         {
-            Assert.True(started.Wait(TimeSpan.FromSeconds(5)));
-            Assert.True(returned.Wait(TimeSpan.FromSeconds(2)), "Synchronous pool cleanup blocked the caller's context.");
+            Assert.True(started.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+            Assert.True(returned.Wait(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken), "Synchronous pool cleanup blocked the caller's context.");
         }
         finally
         {

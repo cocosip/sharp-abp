@@ -86,7 +86,7 @@ public class FastDFSFileProviderTest : AbpFileStoringAllTestBase
             Assert.Equal(!missing, await provider.DownloadAsync(new FileProviderDownloadArgs("group1", _configuration, "file", destination)));
             if (!missing)
             {
-                Assert.Equal(new byte[] { 3, 1, 4 }, await File.ReadAllBytesAsync(destination));
+                Assert.Equal(new byte[] { 3, 1, 4 }, await File.ReadAllBytesAsync(destination, TestContext.Current.CancellationToken));
             }
         }
         finally
@@ -171,7 +171,7 @@ public class FastDFSFileProviderTest : AbpFileStoringAllTestBase
         var registration = Task.Run(() => _factory.AddIfNotContains(configuration));
         try
         {
-            await registrationStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await registrationStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
             Assert.Null(_factory.GetConfiguration("cluster"));
         }
         finally

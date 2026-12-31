@@ -25,7 +25,7 @@ public class FasterLoggerGuardTests : AbpFasterTestBase
         await logger.AddAsync(new byte[] { 0xff }, 80, 96);
         await logger.AddAsync(serializer.Serialize(new FasterTestEntry { Id = 2 }), 96, 112);
 
-        var batch = await logger.ReadAsync(3);
+        var batch = await logger.ReadAsync(3, TestContext.Current.CancellationToken);
 
         Assert.Equal(new[] { 1, 2 }, batch.Select(entry => entry.Data.Id));
         Assert.Equal(new[] { 64L, 96L }, batch.GetPositions().Select(position => position.Address));
@@ -40,19 +40,19 @@ public class FasterLoggerGuardTests : AbpFasterTestBase
     public async Task Uninitialized_Logger_Should_Reject_Writes_Export_And_Forced_Completion()
     {
         using var logger = CreateLogger(Path.GetTempPath());
-        await Assert.ThrowsAsync<InvalidOperationException>(() => logger.WriteAsync(new FasterTestEntry()));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => logger.BatchWriteAsync([new FasterTestEntry()]));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => logger.ExportAsync(Path.GetTempPath(), 0));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => logger.ForceCommitGap(0, 1));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => logger.WriteAsync(new FasterTestEntry(), TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => logger.BatchWriteAsync([new FasterTestEntry()], TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => logger.ExportAsync(Path.GetTempPath(), 0, cancellationToken: TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => logger.ForceCommitGap(0, 1, TestContext.Current.CancellationToken));
     }
 
     [Fact]
     public async Task Writes_And_Commits_Should_Reject_Null_Payloads()
     {
         using var logger = CreateLogger(Path.GetTempPath());
-        await Assert.ThrowsAsync<ArgumentNullException>(() => logger.WriteAsync(null));
-        await Assert.ThrowsAsync<ArgumentNullException>(() => logger.BatchWriteAsync(null));
-        await Assert.ThrowsAsync<ArgumentNullException>(() => logger.CommitAsync(null));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => logger.WriteAsync(null, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => logger.BatchWriteAsync(null, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => logger.CommitAsync(null, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -71,9 +71,9 @@ public class FasterLoggerGuardTests : AbpFasterTestBase
         {
             using var logger = CreateLogger(directory.FullName);
             logger.Initialize();
-            await logger.WriteAsync(new FasterTestEntry { Id = 1, Value = "single" });
+            await logger.WriteAsync(new FasterTestEntry { Id = 1, Value = "single" }, TestContext.Current.CancellationToken);
             logger.Initialize();
-            await logger.BatchWriteAsync([new FasterTestEntry { Id = 2, Value = "batch-one" }, new FasterTestEntry { Id = 3, Value = "batch-two" }]);
+            await logger.BatchWriteAsync([new FasterTestEntry { Id = 2, Value = "batch-one" }, new FasterTestEntry { Id = 3, Value = "batch-two" }], TestContext.Current.CancellationToken);
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             var first = Assert.Single(await logger.ReadAsync(cancellationToken: timeout.Token));
             var second = Assert.Single(await logger.ReadAsync(cancellationToken: timeout.Token));
@@ -100,7 +100,7 @@ public class FasterLoggerGuardTests : AbpFasterTestBase
         {
             using var logger = CreateLogger(directory.FullName);
             logger.Initialize();
-            await Assert.ThrowsAsync<ArgumentException>(() => logger.ForceCommitGap(start, end));
+            await Assert.ThrowsAsync<ArgumentException>(() => logger.ForceCommitGap(start, end, TestContext.Current.CancellationToken));
             Assert.Equal(0, logger.CompletedRangeCount);
         }
         finally
@@ -121,12 +121,12 @@ public class FasterLoggerGuardTests : AbpFasterTestBase
             Assert.True(boundary > 0);
             var valid = new Position(boundary + 5, boundary + 10);
 
-            await logger.CommitAsync(new[] { new Position(0, boundary), new Position(boundary - 1, boundary + 1), valid, valid }.Select(position => position));
+            await logger.CommitAsync(new[] { new Position(0, boundary), new Position(boundary - 1, boundary + 1), valid, valid }.Select(position => position), TestContext.Current.CancellationToken);
 
             Assert.Equal(1, logger.TotalCommittedRanges);
             Assert.Equal(1, logger.CompletedRangeCount);
-            await logger.ForceCommitGap(boundary + 20, boundary + 30);
-            await logger.ForceCommitGap(boundary + 20, boundary + 30);
+            await logger.ForceCommitGap(boundary + 20, boundary + 30, TestContext.Current.CancellationToken);
+            await logger.ForceCommitGap(boundary + 20, boundary + 30, TestContext.Current.CancellationToken);
             Assert.Equal(2, logger.CompletedRangeCount);
             Assert.Equal(1, logger.TotalCommittedRanges);
         }
@@ -146,7 +146,7 @@ public class FasterLoggerGuardTests : AbpFasterTestBase
             logger.Initialize();
             var target = Path.Combine(directory.FullName, "export");
 
-            var result = await logger.ExportAsync(target, -1, logger.BeginAddress);
+            var result = await logger.ExportAsync(target, -1, logger.BeginAddress, cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.Equal(logger.BeginAddress, result.FromAddress);
             Assert.Equal(logger.BeginAddress, result.ToAddress);
@@ -164,7 +164,7 @@ public class FasterLoggerGuardTests : AbpFasterTestBase
     public async Task Disposing_Should_Release_Blocked_Reader_And_Allow_Repeated_Dispose()
     {
         using var logger = CreateLogger(Path.GetTempPath());
-        var pending = logger.ReadAsync();
+        var pending = logger.ReadAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         logger.Dispose();
         logger.Dispose();
@@ -182,7 +182,7 @@ public class FasterLoggerGuardTests : AbpFasterTestBase
         {
             using var logger = CreateLogger(directory.FullName, settings => device = settings.LogDevice);
             logger.Initialize();
-            await logger.WriteAsync(new FasterTestEntry { Id = 1, Value = "dispose" });
+            await logger.WriteAsync(new FasterTestEntry { Id = 1, Value = "dispose" }, TestContext.Current.CancellationToken);
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             Assert.Single(await logger.ReadAsync(cancellationToken: timeout.Token));
 

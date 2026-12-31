@@ -148,7 +148,7 @@ public class MinioFileProviderTest : AbpFileStoringAllTestBase
         {
             Assert.Equal(exists, await Provider(client).DownloadAsync(new FileProviderDownloadArgs("fallback", _configuration, "file", target)));
             Assert.Equal(exists, File.Exists(target));
-            if (exists) Assert.Equal(new byte[] { 3, 1, 4 }, await File.ReadAllBytesAsync(target));
+            if (exists) Assert.Equal(new byte[] { 3, 1, 4 }, await File.ReadAllBytesAsync(target, TestContext.Current.CancellationToken));
         }
         finally
         {

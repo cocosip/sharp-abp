@@ -28,7 +28,7 @@ public class RedisClientFactoryLifecycleTest
         });
         factory.Get();
         release.SetResult();
-        await descendant.WaitAsync(TimeSpan.FromSeconds(5));
+        await descendant.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.Throws<ObjectDisposedException>(() => factory.Get());
     }
 
@@ -72,17 +72,17 @@ public class RedisClientFactoryLifecycleTest
         }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)).ToArray();
         try
         {
-            Assert.True(ready.Wait(TimeSpan.FromSeconds(10)));
+            Assert.True(ready.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
             start.Set();
-            Assert.True(entered.Wait(TimeSpan.FromSeconds(10)));
-            await Task.Delay(100);
+            Assert.True(entered.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+            await Task.Delay(100, TestContext.Current.CancellationToken);
         }
         finally
         {
             start.Set();
             release.Set();
         }
-        var clients = await Task.WhenAll(gets).WaitAsync(TimeSpan.FromSeconds(10));
+        var clients = await Task.WhenAll(gets).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Assert.Equal(1, creations);
         Assert.All(clients, client => Assert.Same(clients[0], client));
         (factory as IDisposable)?.Dispose();
@@ -118,18 +118,18 @@ public class RedisClientFactoryLifecycleTest
         });
         var disposable = Assert.IsAssignableFrom<IDisposable>(factory);
         var get = Task.Run(() => factory.Get());
-        Assert.True(entered.Wait(TimeSpan.FromSeconds(10)));
-        var disposal = Task.Run(() => disposable.Dispose());
+            Assert.True(entered.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+        var disposal = Task.Run(() => disposable.Dispose(), TestContext.Current.CancellationToken);
         try
         {
-            Assert.NotSame(disposal, await Task.WhenAny(disposal, Task.Delay(100)));
+            Assert.NotSame(disposal, await Task.WhenAny(disposal, Task.Delay(100, TestContext.Current.CancellationToken)));
         }
         finally
         {
             release.Set();
         }
-        await get.WaitAsync(TimeSpan.FromSeconds(10));
-        await disposal.WaitAsync(TimeSpan.FromSeconds(10));
+        await get.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        await disposal.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Assert.Throws<ObjectDisposedException>(() => factory.Get());
     }
 

@@ -62,7 +62,7 @@ namespace SharpAbp.Abp.Faster
         [Fact]
         public async Task WriteAsync_ShouldReturnPositiveAddress()
         {
-            var address = await _logger.WriteAsync(new FasterTestEntry { Id = 1, Value = "hello" });
+            var address = await _logger.WriteAsync(new FasterTestEntry { Id = 1, Value = "hello" }, TestContext.Current.CancellationToken);
             Assert.True(address >= 0);
         }
 
@@ -76,7 +76,7 @@ namespace SharpAbp.Abp.Faster
                 new FasterTestEntry { Id = 12, Value = "c" },
             };
 
-            var addresses = await _logger.BatchWriteAsync(items);
+            var addresses = await _logger.BatchWriteAsync(items, TestContext.Current.CancellationToken);
 
             Assert.Equal(3, addresses.Count);
             Assert.All(addresses, addr => Assert.True(addr >= 0));
@@ -85,14 +85,14 @@ namespace SharpAbp.Abp.Faster
         [Fact]
         public async Task WriteAsync_ThenCommit_ShouldAdvanceCommittedUntilAddress()
         {
-            var address = await _logger.WriteAsync(new FasterTestEntry { Id = 100, Value = "commit-test" });
+            var address = await _logger.WriteAsync(new FasterTestEntry { Id = 100, Value = "commit-test" }, TestContext.Current.CancellationToken);
             await WaitForCommitAsync(_logger, address);
         }
 
         [Fact]
         public async Task ReadAsync_ShouldReturnWrittenEntry()
         {
-            await _logger.WriteAsync(new FasterTestEntry { Id = 200, Value = "read-test" });
+            await _logger.WriteAsync(new FasterTestEntry { Id = 200, Value = "read-test" }, TestContext.Current.CancellationToken);
 
             var entries = await ReadEntriesAsync(_logger, 1);
             Assert.Equal(200, entries[0].Data!.Id);
@@ -103,10 +103,10 @@ namespace SharpAbp.Abp.Faster
         [Fact]
         public async Task CommitAsync_ShouldTrackPositions()
         {
-            await _logger.WriteAsync(new FasterTestEntry { Id = 300, Value = "commit-pos-test" });
+            await _logger.WriteAsync(new FasterTestEntry { Id = 300, Value = "commit-pos-test" }, TestContext.Current.CancellationToken);
             var entries = await ReadEntriesAsync(_logger, 1);
 
-            await _logger.CommitAsync(entries.GetPositions());
+            await _logger.CommitAsync(entries.GetPositions(), TestContext.Current.CancellationToken);
 
             Assert.True(_logger.TotalCommittedRanges > 0);
         }
@@ -114,13 +114,13 @@ namespace SharpAbp.Abp.Faster
         [Fact]
         public async Task ExportAsync_ShouldCreateFile_WhenDataExists()
         {
-            var address = await _logger.WriteAsync(new FasterTestEntry { Id = 400, Value = "export-test" });
+            var address = await _logger.WriteAsync(new FasterTestEntry { Id = 400, Value = "export-test" }, TestContext.Current.CancellationToken);
             await WaitForCommitAsync(_logger, address);
 
             var exportDir = Path.Combine(Path.GetTempPath(), $"faster-export-{Guid.NewGuid():N}");
             try
             {
-                var result = await _logger.ExportAsync(exportDir, _logger.BeginAddress);
+                var result = await _logger.ExportAsync(exportDir, _logger.BeginAddress, cancellationToken: TestContext.Current.CancellationToken);
 
                 Assert.True(result.Count > 0);
                 Assert.NotEmpty(result.FilePaths);
@@ -138,13 +138,13 @@ namespace SharpAbp.Abp.Faster
         public async Task ExportAsync_ShouldSplitFiles_WhenEntriesExceedPerFileLimit()
         {
             var addresses = await _logger.BatchWriteAsync(Enumerable.Range(0, 5)
-                .Select(i => new FasterTestEntry { Id = 500 + i, Value = $"split-{i}" }).ToList());
+                .Select(i => new FasterTestEntry { Id = 500 + i, Value = $"split-{i}" }).ToList(), TestContext.Current.CancellationToken);
             await WaitForCommitAsync(_logger, addresses[^1]);
 
             var exportDir = Path.Combine(Path.GetTempPath(), $"faster-export-{Guid.NewGuid():N}");
             try
             {
-                var result = await _logger.ExportAsync(exportDir, _logger.BeginAddress, entriesPerFile: 2);
+                var result = await _logger.ExportAsync(exportDir, _logger.BeginAddress, entriesPerFile: 2, cancellationToken: TestContext.Current.CancellationToken);
 
                 Assert.Equal(5, result.Count);
                 Assert.Equal(new[] { 2, 2, 1 }, result.FilePaths.Select(path => File.ReadLines(path).Count()));
@@ -164,7 +164,7 @@ namespace SharpAbp.Abp.Faster
             try
             {
                 // Export from committed address to committed address = nothing to export
-                var result = await _logger.ExportAsync(exportDir, committedAddress, committedAddress);
+                var result = await _logger.ExportAsync(exportDir, committedAddress, committedAddress, cancellationToken: TestContext.Current.CancellationToken);
 
                 Assert.Equal(0, result.Count);
                 Assert.Empty(result.FilePaths);
@@ -179,18 +179,18 @@ namespace SharpAbp.Abp.Faster
         [Fact]
         public async Task ExportAsync_FilesShouldContainJsonLines()
         {
-            var address = await _logger.WriteAsync(new FasterTestEntry { Id = 600, Value = "json-check" });
+            var address = await _logger.WriteAsync(new FasterTestEntry { Id = 600, Value = "json-check" }, TestContext.Current.CancellationToken);
             await WaitForCommitAsync(_logger, address);
 
             var exportDir = Path.Combine(Path.GetTempPath(), $"faster-export-{Guid.NewGuid():N}");
             try
             {
-                var result = await _logger.ExportAsync(exportDir, _logger.BeginAddress);
+                var result = await _logger.ExportAsync(exportDir, _logger.BeginAddress, cancellationToken: TestContext.Current.CancellationToken);
 
                 Assert.NotEmpty(result.FilePaths);
 
                 // Each line in the .jsonl file should be non-empty
-                var lines = await File.ReadAllLinesAsync(result.FilePaths[0]);
+                var lines = await File.ReadAllLinesAsync(result.FilePaths[0], TestContext.Current.CancellationToken);
                 Assert.NotEmpty(lines);
                 Assert.All(lines, line => Assert.False(string.IsNullOrWhiteSpace(line)));
             }
@@ -204,22 +204,22 @@ namespace SharpAbp.Abp.Faster
         [Fact]
         public async Task ExportAsync_IncrementalExport_ShouldOnlyExportNewData()
         {
-            var firstAddress = await _logger.WriteAsync(new FasterTestEntry { Id = 700, Value = "incremental-1" });
+            var firstAddress = await _logger.WriteAsync(new FasterTestEntry { Id = 700, Value = "incremental-1" }, TestContext.Current.CancellationToken);
             await WaitForCommitAsync(_logger, firstAddress);
 
             var exportDir = Path.Combine(Path.GetTempPath(), $"faster-export-{Guid.NewGuid():N}");
             try
             {
                 // First export
-                var result1 = await _logger.ExportAsync(exportDir, _logger.BeginAddress);
+                var result1 = await _logger.ExportAsync(exportDir, _logger.BeginAddress, cancellationToken: TestContext.Current.CancellationToken);
                 Assert.Equal(1, result1.Count);
 
                 // Write more data
-                var secondAddress = await _logger.WriteAsync(new FasterTestEntry { Id = 701, Value = "incremental-2" });
+                var secondAddress = await _logger.WriteAsync(new FasterTestEntry { Id = 701, Value = "incremental-2" }, TestContext.Current.CancellationToken);
                 await WaitForCommitAsync(_logger, secondAddress);
 
                 // Second incremental export starting from where we left off
-                var result2 = await _logger.ExportAsync(exportDir, result1.ToAddress);
+                var result2 = await _logger.ExportAsync(exportDir, result1.ToAddress, cancellationToken: TestContext.Current.CancellationToken);
 
                 Assert.Equal(1, result2.Count);
                 // Incremental export should not overlap with the first export
@@ -252,7 +252,7 @@ namespace SharpAbp.Abp.Faster
                 .Select(id => new FasterConcurrentTestEntry { Id = id })
                 .ToList();
 
-            await concurrentLogger.BatchWriteAsync(ids);
+            await concurrentLogger.BatchWriteAsync(ids, TestContext.Current.CancellationToken);
 
             var readers = Enumerable.Range(0, 3)
                 .Select(_ => Task.Run(async () =>
@@ -280,20 +280,20 @@ namespace SharpAbp.Abp.Faster
             {
                 new FasterLateCommitTestEntry { Id = 1 },
                 new FasterLateCommitTestEntry { Id = 2 }
-            });
+            }, TestContext.Current.CancellationToken);
             var entries = await ReadEntriesAsync(lateCommitLogger, 2);
 
             var first = entries[0];
             var second = entries[1];
 
-            await lateCommitLogger.CommitAsync(new[] { new Position(second.CurrentAddress, second.NextAddress) });
-            await lateCommitLogger.ForceCommitGap(first.CurrentAddress, first.NextAddress);
+            await lateCommitLogger.CommitAsync(new[] { new Position(second.CurrentAddress, second.NextAddress) }, TestContext.Current.CancellationToken);
+            await lateCommitLogger.ForceCommitGap(first.CurrentAddress, first.NextAddress, TestContext.Current.CancellationToken);
             await WaitForAddressAsync(() => lateCommitLogger.TruncateBeforeAddress, second.NextAddress);
 
             var committedBeforeLateCommit = lateCommitLogger.TotalCommittedRanges;
             var rangesBeforeLateCommit = lateCommitLogger.CompletedRangeCount;
 
-            await lateCommitLogger.CommitAsync(new[] { new Position(first.CurrentAddress, first.NextAddress) });
+            await lateCommitLogger.CommitAsync(new[] { new Position(first.CurrentAddress, first.NextAddress) }, TestContext.Current.CancellationToken);
 
             Assert.Equal(committedBeforeLateCommit, lateCommitLogger.TotalCommittedRanges);
             Assert.Equal(rangesBeforeLateCommit, lateCommitLogger.CompletedRangeCount);
@@ -306,7 +306,7 @@ namespace SharpAbp.Abp.Faster
 
             Assert.True(logger.Initialized);
 
-            var address = await logger.WriteAsync(new FasterGenericPayloadEntry<string> { Payload = "hello" });
+            var address = await logger.WriteAsync(new FasterGenericPayloadEntry<string> { Payload = "hello" }, TestContext.Current.CancellationToken);
 
             Assert.True(address >= 0);
         }
@@ -332,7 +332,7 @@ namespace SharpAbp.Abp.Faster
             });
 
             var recoveredLogger = _factory.GetOrCreate<FasterRecoverableInitEntry>(logName);
-            var address = await recoveredLogger.WriteAsync(new FasterRecoverableInitEntry { Id = 1 });
+            var address = await recoveredLogger.WriteAsync(new FasterRecoverableInitEntry { Id = 1 }, TestContext.Current.CancellationToken);
 
             Assert.True(recoveredLogger.Initialized);
             Assert.True(address >= 0);
@@ -350,14 +350,14 @@ namespace SharpAbp.Abp.Faster
                 new FasterRangeLimitTestEntry { Id = 2 },
                 new FasterRangeLimitTestEntry { Id = 3 },
                 new FasterRangeLimitTestEntry { Id = 4 }
-            });
+            }, TestContext.Current.CancellationToken);
             var entries = await ReadEntriesAsync(rangeLimitLogger, 4);
 
-            await rangeLimitLogger.CommitAsync(entries.Skip(1).Select(x => new Position(x.CurrentAddress, x.NextAddress)));
+            await rangeLimitLogger.CommitAsync(entries.Skip(1).Select(x => new Position(x.CurrentAddress, x.NextAddress)), TestContext.Current.CancellationToken);
             await WaitForAddressAsync(() => rangeLimitLogger.TruncateBeforeAddress, entries[^1].NextAddress);
 
             var committedBeforeLateCommit = rangeLimitLogger.TotalCommittedRanges;
-            await rangeLimitLogger.CommitAsync(new[] { new Position(entries[0].CurrentAddress, entries[0].NextAddress) });
+            await rangeLimitLogger.CommitAsync(new[] { new Position(entries[0].CurrentAddress, entries[0].NextAddress) }, TestContext.Current.CancellationToken);
 
             Assert.Equal(committedBeforeLateCommit, rangeLimitLogger.TotalCommittedRanges);
         }

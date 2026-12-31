@@ -30,7 +30,7 @@ public class MinIdBatchLimitTest
         var generator = new DefaultMinIdGenerator("orders", Options.Create(new MinIdOptions()), segments);
 
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => generator.NextIdAsync(batchSize));
-        await segments.DidNotReceiveWithAnyArgs().GetNextSegmentIdAsync(default);
+        await segments.DidNotReceiveWithAnyArgs().GetNextSegmentIdAsync(default, TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -40,7 +40,7 @@ public class MinIdBatchLimitTest
     public async Task Supported_Batches_Generate_The_Requested_Number_Of_Ids(int batchSize)
     {
         var segments = Substitute.For<ISegmentIdService>();
-        segments.GetNextSegmentIdAsync("orders").Returns(new SegmentId
+        segments.GetNextSegmentIdAsync("orders", Arg.Any<System.Threading.CancellationToken>()).Returns(new SegmentId
         {
             CurrentId = 0, MaxId = 2000, Delta = 1, LoadingId = 1800
         });

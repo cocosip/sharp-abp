@@ -137,7 +137,7 @@ public class AzureFileProviderTest : AbpFileStoringAllTestBase
         try
         {
             Assert.True(await provider.DownloadAsync(new FileProviderDownloadArgs("bucket", _configuration, "file", destination, cancellation.Token)));
-            Assert.Equal(new byte[] { 1, 2, 3 }, await File.ReadAllBytesAsync(destination));
+            Assert.Equal(new byte[] { 1, 2, 3 }, await File.ReadAllBytesAsync(destination, TestContext.Current.CancellationToken));
         }
         finally
         {

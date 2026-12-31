@@ -21,13 +21,13 @@ namespace SharpAbp.Abp.OperationRateLimiting
         public async Task Normalization_keeps_ordinary_parameter_case_and_requires_identities()
         {
             var resolver = GetRequiredService<IOperationRateLimitingPartitionResolver>();
-            Assert.Equal("TEST@EXAMPLE.COM", await resolver.ResolveAsync(Rule("Email"), new OperationRateLimitingContext { Parameter = " test@example.com " }));
-            Assert.Equal("+86123456", await resolver.ResolveAsync(Rule("PhoneNumber"), new OperationRateLimitingContext { Parameter = "+86 (123) 456" }));
-            Assert.Equal("A", await resolver.ResolveAsync(Rule("Parameter"), new OperationRateLimitingContext { Parameter = "A" }));
-            Assert.Equal("a", await resolver.ResolveAsync(Rule("Parameter"), new OperationRateLimitingContext { Parameter = "a" }));
-            await Assert.ThrowsAsync<OperationRateLimitingContextException>(() => resolver.ResolveAsync(Rule("Parameter"), new OperationRateLimitingContext()));
-            await Assert.ThrowsAsync<OperationRateLimitingContextException>(() => resolver.ResolveAsync(Rule("CurrentUser"), new OperationRateLimitingContext()));
-            await Assert.ThrowsAsync<OperationRateLimitingContextException>(() => resolver.ResolveAsync(Rule("PhoneNumber"), new OperationRateLimitingContext { Parameter = "letters" }));
+            Assert.Equal("TEST@EXAMPLE.COM", await resolver.ResolveAsync(Rule("Email"), new OperationRateLimitingContext { Parameter = " test@example.com " }, TestContext.Current.CancellationToken));
+            Assert.Equal("+86123456", await resolver.ResolveAsync(Rule("PhoneNumber"), new OperationRateLimitingContext { Parameter = "+86 (123) 456" }, TestContext.Current.CancellationToken));
+            Assert.Equal("A", await resolver.ResolveAsync(Rule("Parameter"), new OperationRateLimitingContext { Parameter = "A" }, TestContext.Current.CancellationToken));
+            Assert.Equal("a", await resolver.ResolveAsync(Rule("Parameter"), new OperationRateLimitingContext { Parameter = "a" }, TestContext.Current.CancellationToken));
+            await Assert.ThrowsAsync<OperationRateLimitingContextException>(() => resolver.ResolveAsync(Rule("Parameter"), new OperationRateLimitingContext(), TestContext.Current.CancellationToken));
+            await Assert.ThrowsAsync<OperationRateLimitingContextException>(() => resolver.ResolveAsync(Rule("CurrentUser"), new OperationRateLimitingContext(), TestContext.Current.CancellationToken));
+            await Assert.ThrowsAsync<OperationRateLimitingContextException>(() => resolver.ResolveAsync(Rule("PhoneNumber"), new OperationRateLimitingContext { Parameter = "letters" }, TestContext.Current.CancellationToken));
         }
 
         [Fact]
@@ -36,13 +36,13 @@ namespace SharpAbp.Abp.OperationRateLimiting
             var resolver = GetRequiredService<IOperationRateLimitingPartitionResolver>();
             var tenant = GetRequiredService<ICurrentTenant>();
             var keys = GetRequiredService<IOperationRateLimitingKeyBuilder>();
-            Assert.Equal("host", await resolver.ResolveAsync(Rule("CurrentTenant"), new OperationRateLimitingContext()));
+            Assert.Equal("host", await resolver.ResolveAsync(Rule("CurrentTenant"), new OperationRateLimitingContext(), TestContext.Current.CancellationToken));
             var globalHost = keys.Build("app", "p", Rule("Global"), "global", resolver.GetTenantKey());
             var tenantHost = keys.Build("app", "p", Rule("Global", true), "global", resolver.GetTenantKey());
             var id = Guid.NewGuid();
             using (tenant.Change(id))
             {
-                Assert.Equal(id.ToString("D"), await resolver.ResolveAsync(Rule("CurrentTenant"), new OperationRateLimitingContext()));
+                Assert.Equal(id.ToString("D"), await resolver.ResolveAsync(Rule("CurrentTenant"), new OperationRateLimitingContext(), TestContext.Current.CancellationToken));
                 Assert.Equal(globalHost, keys.Build("app", "p", Rule("Global"), "global", resolver.GetTenantKey()));
                 Assert.NotEqual(tenantHost, keys.Build("app", "p", Rule("Global", true), "global", resolver.GetTenantKey()));
             }
@@ -62,7 +62,7 @@ namespace SharpAbp.Abp.OperationRateLimiting
             var resolver = new OperationRateLimitingPartitionResolver(GetRequiredService<ICurrentUser>(), GetRequiredService<ICurrentTenant>(), ServiceProvider, configuration);
             var context = new OperationRateLimitingContext();
             context.ExtraProperties["identity"] = "resolved";
-            Assert.Equal("resolved", await resolver.ResolveAsync(Rule("custom"), context));
+            Assert.Equal("resolved", await resolver.ResolveAsync(Rule("custom"), context, TestContext.Current.CancellationToken));
             using (var cancelled = new CancellationTokenSource())
             {
                 cancelled.Cancel();
@@ -80,7 +80,7 @@ namespace SharpAbp.Abp.OperationRateLimiting
             var context = OperationRateLimitingArguments.Create(("Value", new object()));
 
             await Assert.ThrowsAsync<OperationRateLimitingContextException>(() =>
-                resolver.ResolveAsync(rule, new OperationRateLimitingContext(context)));
+                resolver.ResolveAsync(rule, new OperationRateLimitingContext(context), TestContext.Current.CancellationToken));
         }
     }
 }

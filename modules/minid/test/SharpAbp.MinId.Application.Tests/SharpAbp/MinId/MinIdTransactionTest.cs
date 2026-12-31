@@ -14,11 +14,11 @@ public class MinIdTransactionTest : MinIdApplicationTestBase
         var repository = GetRequiredService<IMinIdInfoRepository>();
         using (var unitOfWork = manager.Begin(requiresNew: true, isTransactional: true))
         {
-            await repository.InsertAsync(new MinIdInfo(Guid.NewGuid(), "rollback", 0, 10, 1, 0), autoSave: true);
-            Assert.NotNull(await repository.FindByBizTypeAsync("rollback"));
+            await repository.InsertAsync(new MinIdInfo(Guid.NewGuid(), "rollback", 0, 10, 1, 0), autoSave: true, cancellationToken: TestContext.Current.CancellationToken);
+            Assert.NotNull(await repository.FindByBizTypeAsync("rollback", TestContext.Current.CancellationToken));
         }
 
         using var verification = manager.Begin(requiresNew: true, isTransactional: true);
-        Assert.Null(await repository.FindByBizTypeAsync("rollback"));
+        Assert.Null(await repository.FindByBizTypeAsync("rollback", TestContext.Current.CancellationToken));
     }
 }

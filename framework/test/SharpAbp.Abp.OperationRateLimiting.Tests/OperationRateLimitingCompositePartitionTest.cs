@@ -24,25 +24,25 @@ namespace SharpAbp.Abp.OperationRateLimiting
             using (tenant.Change(firstTenant))
             using (principal.Change(CreatePrincipal(firstUser)))
             {
-                await checker.CheckAsync("UserPhone", "158 (0000) 0001");
-                await Assert.ThrowsAsync<OperationRateLimitExceededException>(() => checker.CheckAsync("UserPhone", "15800000001"));
-                Assert.False(await checker.IsAllowedAsync("UserPhone", "158-0000-0001"));
-                await checker.CheckAsync("UserPhone", "15800000002");
+                await checker.CheckAsync("UserPhone", "158 (0000) 0001", cancellationToken: TestContext.Current.CancellationToken);
+                await Assert.ThrowsAsync<OperationRateLimitExceededException>(() => checker.CheckAsync("UserPhone", "15800000001", cancellationToken: TestContext.Current.CancellationToken));
+                Assert.False(await checker.IsAllowedAsync("UserPhone", "158-0000-0001", cancellationToken: TestContext.Current.CancellationToken));
+                await checker.CheckAsync("UserPhone", "15800000002", cancellationToken: TestContext.Current.CancellationToken);
 
                 using (principal.Change(CreatePrincipal(secondUser)))
                 {
-                    await checker.CheckAsync("UserPhone", "15800000001");
+                    await checker.CheckAsync("UserPhone", "15800000001", cancellationToken: TestContext.Current.CancellationToken);
                 }
-                Assert.False(await checker.IsAllowedAsync("UserPhone", "15800000001"));
+                Assert.False(await checker.IsAllowedAsync("UserPhone", "15800000001", cancellationToken: TestContext.Current.CancellationToken));
             }
 
             using (tenant.Change(secondTenant))
             using (principal.Change(CreatePrincipal(firstUser)))
             {
-                await checker.CheckAsync("UserPhone", "15800000001");
+                await checker.CheckAsync("UserPhone", "15800000001", cancellationToken: TestContext.Current.CancellationToken);
             }
 
-            await Assert.ThrowsAsync<OperationRateLimitingContextException>(() => checker.CheckAsync("UserPhone", "15800000001"));
+            await Assert.ThrowsAsync<OperationRateLimitingContextException>(() => checker.CheckAsync("UserPhone", "15800000001", cancellationToken: TestContext.Current.CancellationToken));
         }
 
         private static ClaimsPrincipal CreatePrincipal(Guid userId)
@@ -67,32 +67,30 @@ namespace SharpAbp.Abp.OperationRateLimiting
             using (tenant.Change(firstTenant))
             using (principal.Change(CreatePrincipal(firstUser)))
             {
-                await checker.CheckAsync("BusinessMonthUserPhone", BusinessContext(new DateTime(2026, 5, 1), "158 (0000) 0001"));
-                await Assert.ThrowsAsync<OperationRateLimitExceededException>(() => checker.CheckAsync("BusinessMonthUserPhone",
-                    BusinessContext(new DateTime(2026, 5, 31), "15800000001")));
-                await checker.CheckAsync("BusinessMonthUserPhone", BusinessContext(new DateTime(2026, 6, 1), "15800000001"));
-                await checker.CheckAsync("BusinessMonthUserPhone", BusinessContext(new DateTime(2026, 5, 15), "15800000002"));
+                await checker.CheckAsync("BusinessMonthUserPhone", BusinessContext(new DateTime(2026, 5, 1), "158 (0000) 0001"), TestContext.Current.CancellationToken);
+                await Assert.ThrowsAsync<OperationRateLimitExceededException>(() => checker.CheckAsync("BusinessMonthUserPhone", BusinessContext(new DateTime(2026, 5, 31), "15800000001"), TestContext.Current.CancellationToken));
+                await checker.CheckAsync("BusinessMonthUserPhone", BusinessContext(new DateTime(2026, 6, 1), "15800000001"), TestContext.Current.CancellationToken);
+                await checker.CheckAsync("BusinessMonthUserPhone", BusinessContext(new DateTime(2026, 5, 15), "15800000002"), TestContext.Current.CancellationToken);
 
-                var may = await checker.GetStatusAsync("BusinessMonthUserPhone", BusinessContext(new DateTime(2026, 5, 10), "15800000001"));
-                var june = await checker.GetStatusAsync("BusinessMonthUserPhone", BusinessContext(new DateTime(2026, 6, 10), "15800000001"));
+                var may = await checker.GetStatusAsync("BusinessMonthUserPhone", BusinessContext(new DateTime(2026, 5, 10), "15800000001"), TestContext.Current.CancellationToken);
+                var june = await checker.GetStatusAsync("BusinessMonthUserPhone", BusinessContext(new DateTime(2026, 6, 10), "15800000001"), TestContext.Current.CancellationToken);
                 Assert.Equal(sameWallClock.AddMinutes(1), may.RuleDetails[0].WindowEndUtc);
                 Assert.Equal(may.RuleDetails[0].WindowEndUtc, june.RuleDetails[0].WindowEndUtc);
 
                 using (principal.Change(CreatePrincipal(Guid.NewGuid())))
                 {
-                    await checker.CheckAsync("BusinessMonthUserPhone", BusinessContext(new DateTime(2026, 5, 1), "15800000001"));
+                    await checker.CheckAsync("BusinessMonthUserPhone", BusinessContext(new DateTime(2026, 5, 1), "15800000001"), TestContext.Current.CancellationToken);
                 }
-                await Assert.ThrowsAsync<OperationRateLimitingContextException>(() => checker.CheckAsync("BusinessMonthUserPhone",
-                    new OperationRateLimitingContext { Parameter = "15800000001" }));
+                await Assert.ThrowsAsync<OperationRateLimitingContextException>(() => checker.CheckAsync("BusinessMonthUserPhone", new OperationRateLimitingContext { Parameter = "15800000001" }, TestContext.Current.CancellationToken));
                 var wrongDate = new OperationRateLimitingContext { Parameter = "15800000001" };
                 wrongDate.ExtraProperties["BusinessDate"] = "2026-05-01";
-                await Assert.ThrowsAsync<OperationRateLimitingContextException>(() => checker.CheckAsync("BusinessMonthUserPhone", wrongDate));
+                await Assert.ThrowsAsync<OperationRateLimitingContextException>(() => checker.CheckAsync("BusinessMonthUserPhone", wrongDate, TestContext.Current.CancellationToken));
             }
 
             using (tenant.Change(Guid.NewGuid()))
             using (principal.Change(CreatePrincipal(firstUser)))
             {
-                await checker.CheckAsync("BusinessMonthUserPhone", BusinessContext(new DateTime(2026, 5, 1), "15800000001"));
+                await checker.CheckAsync("BusinessMonthUserPhone", BusinessContext(new DateTime(2026, 5, 1), "15800000001"), TestContext.Current.CancellationToken);
             }
             Assert.Equal(sameWallClock, clock.Now);
         }
@@ -110,15 +108,15 @@ namespace SharpAbp.Abp.OperationRateLimiting
             using (tenant.Change(Guid.NewGuid()))
             using (principal.Change(CreatePrincipal(Guid.NewGuid())))
             {
-                await checker.CheckAsync("CompositeArguments", arguments);
+                await checker.CheckAsync("CompositeArguments", arguments, cancellationToken: TestContext.Current.CancellationToken);
                 await Assert.ThrowsAsync<OperationRateLimitExceededException>(() =>
                     checker.CheckAsync("CompositeArguments", OperationRateLimitingArguments.Create(
                         ("BusinessMonth", "2026-05"),
-                        ("PhoneNumber", "15800000001"))));
+                        ("PhoneNumber", "15800000001")), cancellationToken: TestContext.Current.CancellationToken));
 
                 await checker.CheckAsync("CompositeArguments", OperationRateLimitingArguments.Create(
                     ("BusinessMonth", "2026-06"),
-                    ("PhoneNumber", "15800000001")));
+                    ("PhoneNumber", "15800000001")), cancellationToken: TestContext.Current.CancellationToken);
             }
         }
 
@@ -133,14 +131,14 @@ namespace SharpAbp.Abp.OperationRateLimiting
 
             using (tenant.Change(Guid.NewGuid()))
             {
-                await checker.CheckAsync("MixedPartitions", arguments);
+                await checker.CheckAsync("MixedPartitions", arguments, cancellationToken: TestContext.Current.CancellationToken);
                 await Assert.ThrowsAsync<OperationRateLimitExceededException>(() =>
                     checker.CheckAsync("MixedPartitions", OperationRateLimitingArguments.Create(
                         ("CustomerId", "customer-1"),
-                        ("Region", "east"))));
+                        ("Region", "east")), cancellationToken: TestContext.Current.CancellationToken));
                 await checker.CheckAsync("MixedPartitions", OperationRateLimitingArguments.Create(
                     ("CustomerId", "customer-1"),
-                    ("Region", "west")));
+                    ("Region", "west")), cancellationToken: TestContext.Current.CancellationToken);
             }
         }
 
@@ -153,16 +151,16 @@ namespace SharpAbp.Abp.OperationRateLimiting
                 ("Region", "east"),
                 ("Tier", "gold"));
 
-            await checker.CheckAsync("MultipleResolvers", firstArguments);
+            await checker.CheckAsync("MultipleResolvers", firstArguments, cancellationToken: TestContext.Current.CancellationToken);
             await Assert.ThrowsAsync<OperationRateLimitExceededException>(() =>
                 checker.CheckAsync("MultipleResolvers", OperationRateLimitingArguments.Create(
                     ("CustomerId", "customer-1"),
                     ("Region", "east"),
-                    ("Tier", "gold"))));
+                    ("Tier", "gold")), cancellationToken: TestContext.Current.CancellationToken));
             await checker.CheckAsync("MultipleResolvers", OperationRateLimitingArguments.Create(
                 ("CustomerId", "customer-1"),
                 ("Region", "east"),
-                ("Tier", "silver")));
+                ("Tier", "silver")), cancellationToken: TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -172,7 +170,7 @@ namespace SharpAbp.Abp.OperationRateLimiting
 
             await Assert.ThrowsAsync<OperationRateLimitingContextException>(() =>
                 checker.CheckAsync("CompositeArguments", OperationRateLimitingArguments.Create(
-                    ("BusinessMonth", "2026-05"))));
+                    ("BusinessMonth", "2026-05")), cancellationToken: TestContext.Current.CancellationToken));
         }
 
         private static OperationRateLimitingContext BusinessContext(DateTime businessDate, string phone)

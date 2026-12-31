@@ -87,7 +87,7 @@ public class S3FileProviderTest : AbpFileStoringAllTestBase
             {
                 Assert.Equal(new byte[] { 7, 8, 9 }, ((MemoryStream)content).ToArray());
                 Assert.Equal(0, content.Position);
-                Assert.Equal(new byte[] { 7, 8, 9 }, await File.ReadAllBytesAsync(path));
+                Assert.Equal(new byte[] { 7, 8, 9 }, await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken));
                 Assert.Equal("bucket", deleted.Value.Bucket);
                 Assert.Equal("file", deleted.Value.Key);
             }

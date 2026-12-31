@@ -171,7 +171,7 @@ public class DmModuleTests : AbpIntegratedTest<DmProviderTestModule>
         Assert.Equal(QuerySplittingBehavior.SplitQuery, RelationalOptionsExtension.Extract(global.GetService<IDbContextOptions>()).QuerySplittingBehavior);
         Assert.Equal(QuerySplittingBehavior.SingleQuery, RelationalOptionsExtension.Extract(typed.GetService<IDbContextOptions>()).QuerySplittingBehavior);
         Assert.Equal(23, typed.Database.GetCommandTimeout());
-        await unitOfWork.CompleteAsync();
+        await unitOfWork.CompleteAsync(TestContext.Current.CancellationToken);
     }
 }
 
@@ -193,7 +193,7 @@ public class GaussDBModuleTests : AbpIntegratedTest<GaussDBProviderTestModule>
         Assert.Equal(QuerySplittingBehavior.SplitQuery, RelationalOptionsExtension.Extract(global.GetService<IDbContextOptions>()).QuerySplittingBehavior);
         Assert.Equal(QuerySplittingBehavior.SingleQuery, RelationalOptionsExtension.Extract(typed.GetService<IDbContextOptions>()).QuerySplittingBehavior);
         Assert.Equal(23, typed.Database.GetCommandTimeout());
-        await unitOfWork.CompleteAsync();
+        await unitOfWork.CompleteAsync(TestContext.Current.CancellationToken);
     }
 }
 

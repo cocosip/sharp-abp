@@ -49,8 +49,8 @@ namespace SharpAbp.Abp.OperationRateLimiting
                         }
                     }));
                     Assert.Equal(1, results.Count(result => result));
-                    await checkers[1].ResetAsync("one");
-                    Assert.True(await checkers[0].IsAllowedAsync("one"));
+                    await checkers[1].ResetAsync("one", cancellationToken: TestContext.Current.CancellationToken);
+                    Assert.True(await checkers[0].IsAllowedAsync("one", cancellationToken: TestContext.Current.CancellationToken));
                     second.Shutdown();
                 }
 
@@ -65,8 +65,8 @@ namespace SharpAbp.Abp.OperationRateLimiting
                     third.Initialize();
                     var firstChecker = first.ServiceProvider.GetRequiredService<IOperationRateLimitingChecker>();
                     var thirdChecker = third.ServiceProvider.GetRequiredService<IOperationRateLimitingChecker>();
-                    await firstChecker.CheckAsync("one");
-                    await thirdChecker.CheckAsync("one");
+                    await firstChecker.CheckAsync("one", cancellationToken: TestContext.Current.CancellationToken);
+                    await thirdChecker.CheckAsync("one", cancellationToken: TestContext.Current.CancellationToken);
                     third.Shutdown();
                 }
                 first.Shutdown();

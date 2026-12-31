@@ -22,8 +22,8 @@ public class OpenIddictApplicationLifecycleTest : OpenIddictApplicationTestBase
 
         await service.UpdateAsync(created.Id, CreateInput(OpenIddictConstants.ClientTypes.Confidential, secret));
 
-        var updated = await manager.FindByIdAsync(created.Id.ToString("D"));
-        Assert.True(await manager.ValidateClientSecretAsync(updated, "originalsecret"));
+        var updated = await manager.FindByIdAsync(created.Id.ToString("D"), TestContext.Current.CancellationToken);
+        Assert.True(await manager.ValidateClientSecretAsync(updated, "originalsecret", TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -35,10 +35,10 @@ public class OpenIddictApplicationLifecycleTest : OpenIddictApplicationTestBase
 
         await service.UpdateAsync(created.Id, CreateInput(OpenIddictConstants.ClientTypes.Public, null));
 
-        var updated = (OpenIddictApplicationModel)await manager.FindByIdAsync(created.Id.ToString("D"));
+        var updated = (OpenIddictApplicationModel)await manager.FindByIdAsync(created.Id.ToString("D"), TestContext.Current.CancellationToken);
         Assert.Equal(OpenIddictConstants.ClientTypes.Public, updated.ClientType);
         Assert.Null(updated.ClientSecret);
-        Assert.False(await manager.ValidateClientSecretAsync(updated, "originalsecret"));
+        Assert.False(await manager.ValidateClientSecretAsync(updated, "originalsecret", TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -47,12 +47,12 @@ public class OpenIddictApplicationLifecycleTest : OpenIddictApplicationTestBase
         var service = GetRequiredService<IOpenIddictApplicationAppService>();
         var manager = GetRequiredService<IAbpApplicationManager>();
         var created = await service.CreateAsync(CreateInput(OpenIddictConstants.ClientTypes.Confidential, "originalsecret"));
-        Assert.NotNull(await manager.FindByClientIdAsync(created.ClientId));
+        Assert.NotNull(await manager.FindByClientIdAsync(created.ClientId, TestContext.Current.CancellationToken));
 
         await service.DeleteAsync(created.Id);
 
-        Assert.Null(await manager.FindByIdAsync(created.Id.ToString("D")));
-        Assert.Null(await manager.FindByClientIdAsync(created.ClientId));
+        Assert.Null(await manager.FindByIdAsync(created.Id.ToString("D"), TestContext.Current.CancellationToken));
+        Assert.Null(await manager.FindByClientIdAsync(created.ClientId, TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -67,35 +67,35 @@ public class OpenIddictApplicationLifecycleTest : OpenIddictApplicationTestBase
         var cache = GetRequiredService<IOpenIddictApplicationCache<OpenIddictApplicationModel>>();
         var units = GetRequiredService<IUnitOfWorkManager>();
         var created = await service.CreateAsync(CreateInput(OpenIddictConstants.ClientTypes.Confidential, "originalsecret"));
-        var original = (OpenIddictApplicationModel)await manager.FindByClientIdAsync(created.ClientId);
+        var original = (OpenIddictApplicationModel)await manager.FindByClientIdAsync(created.ClientId, TestContext.Current.CancellationToken);
         var tokenId = Guid.NewGuid();
         using (var seed = units.Begin(requiresNew: true, isTransactional: false))
         {
-            await tokens.InsertAsync(new OpenIddictToken(tokenId) { ApplicationId = created.Id }, autoSave: true);
-            await seed.CompleteAsync();
+            await tokens.InsertAsync(new OpenIddictToken(tokenId) { ApplicationId = created.Id }, autoSave: true, cancellationToken: TestContext.Current.CancellationToken);
+            await seed.CompleteAsync(TestContext.Current.CancellationToken);
         }
 
         using (var unit = units.Begin(requiresNew: true, isTransactional: true))
         {
             await service.DeleteAsync(created.Id);
-            Assert.Null(await repository.FindAsync(created.Id));
-            Assert.Null(await tokens.FindAsync(tokenId));
+            Assert.Null(await repository.FindAsync(created.Id, cancellationToken: TestContext.Current.CancellationToken));
+            Assert.Null(await tokens.FindAsync(tokenId, cancellationToken: TestContext.Current.CancellationToken));
             // Another host can refill the cache from its last committed view before this transaction commits.
-            await cache.AddAsync(original, default);
+            await cache.AddAsync(original, TestContext.Current.CancellationToken);
             if (commit)
             {
-                await unit.CompleteAsync();
+                await unit.CompleteAsync(TestContext.Current.CancellationToken);
             }
             else
             {
-                await unit.RollbackAsync();
+                await unit.RollbackAsync(TestContext.Current.CancellationToken);
             }
         }
 
         using var verification = units.Begin(requiresNew: true, isTransactional: false);
-        Assert.Equal(!commit, await repository.FindAsync(created.Id) != null);
-        Assert.Equal(!commit, await tokens.FindAsync(tokenId) != null);
-        Assert.Equal(!commit, await manager.FindByClientIdAsync(created.ClientId) != null);
+        Assert.Equal(!commit, await repository.FindAsync(created.Id, cancellationToken: TestContext.Current.CancellationToken) != null);
+        Assert.Equal(!commit, await tokens.FindAsync(tokenId, cancellationToken: TestContext.Current.CancellationToken) != null);
+        Assert.Equal(!commit, await manager.FindByClientIdAsync(created.ClientId, TestContext.Current.CancellationToken) != null);
     }
 
     private static CreateOrUpdateOpenIddictApplicationDto CreateInput(string clientType, string secret) => new()

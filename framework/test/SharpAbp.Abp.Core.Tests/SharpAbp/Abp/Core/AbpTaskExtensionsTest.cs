@@ -30,7 +30,7 @@ namespace SharpAbp.Abp.Core
         [Fact]
         public async Task TimeoutAfter_Should_Complete_When_Task_Finishes_In_Time()
         {
-            await Task.Delay(10).TimeoutAfter(1000);
+            await Task.Delay(10, TestContext.Current.CancellationToken).TimeoutAfter(1000);
         }
 
         [Fact]
@@ -44,7 +44,7 @@ namespace SharpAbp.Abp.Core
         [Fact]
         public async Task TimeoutAfter_Should_Throw_When_Task_Times_Out()
         {
-            var task = Task.Delay(200);
+            var task = Task.Delay(200, TestContext.Current.CancellationToken);
 
             await Assert.ThrowsAsync<TimeoutException>(() => task.TimeoutAfter(10));
         }

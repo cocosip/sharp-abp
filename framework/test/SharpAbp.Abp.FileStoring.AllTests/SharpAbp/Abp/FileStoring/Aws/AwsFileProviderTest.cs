@@ -226,7 +226,7 @@ public class AwsFileProviderTest : AbpFileStoringAllTestBase
         try
         {
             Assert.True(await provider.DownloadAsync(new FileProviderDownloadArgs("bucket", _configuration, "file", path)));
-            Assert.Equal(new byte[] { 3, 1, 4 }, await File.ReadAllBytesAsync(path));
+            Assert.Equal(new byte[] { 3, 1, 4 }, await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken));
         }
         finally
         {

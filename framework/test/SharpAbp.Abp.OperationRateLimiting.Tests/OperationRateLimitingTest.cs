@@ -131,17 +131,17 @@ namespace SharpAbp.Abp.OperationRateLimiting
         public async Task Last_permit_succeeds_and_reads_do_not_reserve()
         {
             var checker = GetRequiredService<IOperationRateLimitingChecker>();
-            Assert.True(await checker.IsAllowedAsync("one"));
-            Assert.True(await checker.IsAllowedAsync("one"));
-            await checker.CheckAsync("one");
-            var status = await checker.GetStatusAsync("one");
+            Assert.True(await checker.IsAllowedAsync("one", cancellationToken: TestContext.Current.CancellationToken));
+            Assert.True(await checker.IsAllowedAsync("one", cancellationToken: TestContext.Current.CancellationToken));
+            await checker.CheckAsync("one", cancellationToken: TestContext.Current.CancellationToken);
+            var status = await checker.GetStatusAsync("one", cancellationToken: TestContext.Current.CancellationToken);
             Assert.False(status.IsAllowed);
             Assert.Equal(0, status.RemainingCount);
             Assert.Equal(1, status.CurrentCount);
             Assert.NotNull(status.RetryAfter);
-            await Assert.ThrowsAsync<OperationRateLimitExceededException>(() => checker.CheckAsync("one"));
-            await checker.ResetAsync("one");
-            await checker.CheckAsync("one");
+            await Assert.ThrowsAsync<OperationRateLimitExceededException>(() => checker.CheckAsync("one", cancellationToken: TestContext.Current.CancellationToken));
+            await checker.ResetAsync("one", cancellationToken: TestContext.Current.CancellationToken);
+            await checker.CheckAsync("one", cancellationToken: TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -167,13 +167,13 @@ namespace SharpAbp.Abp.OperationRateLimiting
         public async Task Ban_is_permanent_and_multi_rule_counts_are_not_summed()
         {
             var checker = GetRequiredService<IOperationRateLimitingChecker>();
-            var ban = await checker.GetStatusAsync("ban");
+            var ban = await checker.GetStatusAsync("ban", cancellationToken: TestContext.Current.CancellationToken);
             Assert.False(ban.IsAllowed);
             Assert.Null(ban.RetryAfter);
-            var error = await Assert.ThrowsAsync<OperationRateLimitExceededException>(() => checker.CheckAsync("ban"));
+            var error = await Assert.ThrowsAsync<OperationRateLimitExceededException>(() => checker.CheckAsync("ban", cancellationToken: TestContext.Current.CancellationToken));
             Assert.Equal(OperationRateLimitingErrorCodes.PermanentlyDenied, error.Code);
-            await checker.CheckAsync("multi");
-            var multi = await checker.GetStatusAsync("multi");
+            await checker.CheckAsync("multi", cancellationToken: TestContext.Current.CancellationToken);
+            var multi = await checker.GetStatusAsync("multi", cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(2, multi.RuleDetails.Count);
             Assert.Equal(1, multi.CurrentCount);
             Assert.Equal(1, multi.MaxCount);

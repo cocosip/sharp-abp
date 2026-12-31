@@ -48,7 +48,7 @@ namespace SharpAbp.Abp.EntityFrameworkCore
 
                 Assert.Equal("TEST_LOB", property.FindAnnotation(RelationalAnnotationNames.ColumnType)?.Value as string);
 
-                await unitOfWork.CompleteAsync();
+                await unitOfWork.CompleteAsync(TestContext.Current.CancellationToken);
             }
         }
     }

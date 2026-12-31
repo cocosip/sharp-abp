@@ -25,8 +25,8 @@ namespace SharpAbp.Abp.MapTenancyManagement
         [Fact]
         public virtual async Task CreateAsync_UpdateAsync_DelteAsync_Test()
         {
-            var tenant1 = await _tenantRepository.FindByNameAsync(_tenantNormalizer.NormalizeName("tenant1"));
-            var tenant2 = await _tenantRepository.FindByNameAsync(_tenantNormalizer.NormalizeName("tenant2"));
+            var tenant1 = await _tenantRepository.FindByNameAsync(_tenantNormalizer.NormalizeName("tenant1"), cancellationToken: TestContext.Current.CancellationToken);
+            var tenant2 = await _tenantRepository.FindByNameAsync(_tenantNormalizer.NormalizeName("tenant2"), cancellationToken: TestContext.Current.CancellationToken);
 
             var m1 = await _mapTenantAppService.CreateAsync(new CreateMapTenantDto(tenant1.Id, tenant1.Name, "100", "200"));
             var mapTenant1 = await _mapTenantAppService.GetAsync(m1.Id);

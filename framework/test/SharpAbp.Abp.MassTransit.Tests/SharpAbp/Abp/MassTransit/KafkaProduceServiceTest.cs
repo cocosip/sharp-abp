@@ -117,8 +117,7 @@ public class KafkaProduceServiceTest
         var message = new DeliveryMessage();
 
         await Assert.ThrowsAsync<ArgumentException>(() => dynamicMessage
-            ? service.SendAsync("topic:/", (object)message)
-            : service.SendAsync("topic:/", message));
+            ? service.SendAsync("topic:/", (object)message, TestContext.Current.CancellationToken) : service.SendAsync("topic:/", message, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -130,7 +129,7 @@ public class KafkaProduceServiceTest
         using var services = new ServiceCollection().AddScoped(_ => producer.Object).BuildServiceProvider();
         var service = new KafkaProduceService(services.GetRequiredService<IServiceScopeFactory>());
 
-        var actual = await Assert.ThrowsAsync<IOException>(() => service.PublishAsync(new DeliveryMessage(), messageType: typeof(DeliveryMessage)));
+        var actual = await Assert.ThrowsAsync<IOException>(() => service.PublishAsync(new DeliveryMessage(), messageType: typeof(DeliveryMessage), cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Same(failure, actual);
     }

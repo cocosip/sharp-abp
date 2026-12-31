@@ -22,7 +22,7 @@ public class FasterLoggerFactoryTest
         });
         factory.GetOrCreate<FasterTestEntry>("creating");
         release.SetResult();
-        await descendant.WaitAsync(TimeSpan.FromSeconds(5));
+        await descendant.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.Equal(1, factory.Disposals);
     }
 
@@ -74,18 +74,18 @@ public class FasterLoggerFactoryTest
         Task disposal;
         try
         {
-            await entered.Task.WaitAsync(timeout);
+            await entered.Task.WaitAsync(timeout, TestContext.Current.CancellationToken);
             disposal = Task.Factory.StartNew(factory.Dispose,
                 CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
-            Assert.NotSame(disposal, await Task.WhenAny(disposal, Task.Delay(100)));
+            Assert.NotSame(disposal, await Task.WhenAny(disposal, Task.Delay(100, TestContext.Current.CancellationToken)));
         }
         finally
         {
             release.Set();
         }
 
-        await get.WaitAsync(timeout);
-        await disposal.WaitAsync(timeout);
+        await get.WaitAsync(timeout, TestContext.Current.CancellationToken);
+        await disposal.WaitAsync(timeout, TestContext.Current.CancellationToken);
         Assert.Equal(1, factory.Disposals);
         factory.Dispose();
         Assert.Equal(1, factory.Disposals);
