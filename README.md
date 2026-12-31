@@ -2,21 +2,21 @@
 
 > Enterprise extension modules for ABP vNext
 
-An enterprise-grade extension module collection based on ABP vNext framework, consisting of 75 core framework packages and 11 business modules, providing complete enterprise application solutions including multi-database support, distributed file storage, message queuing, authentication, multi-tenancy isolation, and more.
+An enterprise-grade extension module collection based on ABP vNext framework, consisting of 84 core framework packages and 11 business modules, providing complete enterprise application solutions including multi-database support, distributed file storage, message queuing, authentication, multi-tenancy isolation, and more.
 
 ## Project Structure
 
-- **Framework**: 75 core framework packages providing infrastructure support
+- **Framework**: 84 core framework packages providing infrastructure support
 - **Modules**: 11 business modules providing complete enterprise-grade functionality
 
 See the [documentation index](docs/README.md) for framework guides, business module guides, and the [testing and coverage guide](docs/Testing.md).
 
 ## Key Features
 
-- **Multi-Database Support**: MySQL, PostgreSQL, SQL Server, Oracle, SQLite, DM (DaMeng), GaussDB, OceanBase
+- **Multi-Database Support**: MySQL, PostgreSQL, SQL Server, Oracle, SQLite, DM (DaMeng), GaussDB, Kingbase, OpenGauss, OceanBase
 - **Multi-ORM Support**: Entity Framework Core, FreeSql, Dapper
 - **File Storage**: Support for 9 storage providers including FileSystem, Aliyun OSS, Azure, AWS, MinIO, KS3, Huawei OBS, FastDFS and S3
-- **Message Queue**: RabbitMQ, Kafka, ActiveMQ (via MassTransit)
+- **Message Queue**: RabbitMQ, Kafka, ActiveMQ, PostgreSQL and SQL Server SQL transports (via MassTransit)
 - **Authentication**: OpenIddict OAuth2/OIDC support
 - **Multi-Tenancy**: Map-based tenancy isolation, tenant grouping isolation
 - **Observability**: OpenTelemetry, Prometheus integration
@@ -45,7 +45,8 @@ See the [documentation index](docs/README.md) for framework guides, business mod
 | ---- | ----------- | ------------- |
 | **FreeSql** | EF Core connection/transaction bridge for FreeSql | [docs](/docs/ORM.md#freesql) |
 | **Dapper** | Dapper micro-ORM framework integration | [docs](/docs/ORM.md#dapper) |
-| **EntityFrameworkCore** | EF Core integration (supports DM, GaussDB, OceanBase) | [docs](/docs/ORM.md#entityframeworkcore) |
+| **SqlBuilder** | Provider-aware SQL dialect adapters and parameter conversion | [docs](/docs/ORM.md#sqlbuilder) |
+| **EntityFrameworkCore** | EF Core integration (supports DM, GaussDB, Kingbase, OpenGauss, OceanBase) | [docs](/docs/ORM.md#entityframeworkcore) |
 
 ### File Storage
 
@@ -67,13 +68,13 @@ See the [documentation index](docs/README.md) for framework guides, business mod
 
 | Name | Description | Documentation |
 | ---- | ----------- | ------------- |
-| **DbConnections** | Multi-database connection management (supports MySQL/PostgreSQL/SQLServer/Oracle/SQLite/DM/GaussDB/OceanBase) | [docs](/docs/DatabaseConnections.md) |
+| **DbConnections** | Multi-database connection management (supports MySQL/PostgreSQL/SQLServer/Oracle/SQLite/DM/GaussDB/Kingbase/OpenGauss/OceanBase) | [docs](/docs/DatabaseConnections.md) |
 
 ### Message Queue
 
 | Name | Description | Documentation |
 | ---- | ----------- | ------------- |
-| **MassTransit** | MassTransit message bus integration (supports RabbitMQ/Kafka/ActiveMQ) | [docs](/docs/MassTransit.md) |
+| **MassTransit** | MassTransit message bus integration (supports RabbitMQ/Kafka/ActiveMQ and PostgreSQL/SQL Server SQL transports) | [docs](/docs/MassTransit.md) |
 | **EventBus.MassTransit** | ABP distributed event bus over MassTransit (RabbitMQ/Kafka/ActiveMQ) | [docs](/docs/MassTransit.md#event-bus-integration) |
 
 ### Multi-Tenancy

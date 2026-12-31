@@ -10,7 +10,7 @@ This directory contains usage guides for the SharpAbp framework packages and bus
 | [ASP.NET Core Request Info and IP Access Control](AspNetCoreHttpAndIpAccessControl.md) | Forwarded header parsing, RFC 7239, IP allow/deny rules, request URL generation |
 | [Concurrency Limiting](ConcurrencyLimiting.md) | Process-local execution limits, leases, partitioning, and interception |
 | [Operation Rate Limiting](OperationRateLimiting.md) | Fixed-window quotas, partitions, rules, and storage coordination |
-| [ORM Frameworks](ORM.md) | FreeSql, Dapper, and EntityFrameworkCore integration |
+| [ORM Frameworks](ORM.md) | FreeSql, Dapper, SqlBuilder, and EntityFrameworkCore integration |
 | [Database Connections](DatabaseConnections.md) | Multi-database connection management and provider configuration |
 | [File Storage](FileStorage.md) | Storage abstractions, path building, providers, and FastDFS |
 | [Multi-Tenancy](MultiTenancy.md) | MapTenancy and TenancyGrouping |

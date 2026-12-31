@@ -1,6 +1,6 @@
 # MassTransit Message Queue
 
-MassTransit message bus integration providing support for RabbitMQ, Kafka, and ActiveMQ.
+MassTransit message bus integration providing support for RabbitMQ, Kafka, ActiveMQ and the PostgreSQL and SQL Server SQL transports.
 
 Local tests cover ABP registration, transport configuration, in-memory message delivery,
 unit-of-work publication and inbox/outbox payload handling. Broker acceptance remains a
@@ -18,8 +18,10 @@ dotnet add package SharpAbp.Abp.MassTransit
 dotnet add package SharpAbp.Abp.MassTransit.RabbitMQ
 dotnet add package SharpAbp.Abp.MassTransit.Kafka
 dotnet add package SharpAbp.Abp.MassTransit.ActiveMQ
+dotnet add package SharpAbp.Abp.MassTransit.PostgreSql
+dotnet add package SharpAbp.Abp.MassTransit.SqlServer
 
-# Event Bus integration (optional):
+# Event Bus integration (optional; RabbitMQ, Kafka and ActiveMQ):
 dotnet add package SharpAbp.Abp.EventBus.MassTransit
 dotnet add package SharpAbp.Abp.EventBus.MassTransit.RabbitMQ
 dotnet add package SharpAbp.Abp.EventBus.MassTransit.Kafka
@@ -28,8 +30,8 @@ dotnet add package SharpAbp.Abp.EventBus.MassTransit.ActiveMQ
 
 ## Configuration
 
-All transports read `MassTransitOptions`. Set `Provider` to the transport name (`RabbitMQ`, `Kafka` or `ActiveMQ`)
-and put transport-specific values in the matching `*Options` section.
+All transports read `MassTransitOptions`. Set `Provider` to the transport name (`RabbitMQ`, `Kafka`, `ActiveMQ`,
+`PostgreSql` or `SqlServer`) and put transport-specific values in the matching `*Options` section.
 
 ### RabbitMQ
 
@@ -116,6 +118,92 @@ public class YourModule : AbpModule
 {
 }
 ```
+
+### PostgreSQL SQL Transport
+
+```json
+{
+  "MassTransitOptions": {
+    "Provider": "PostgreSql",
+    "Prefix": "SharpAbp",
+    "PostgreSqlOptions": {
+      "ConnectionString": "Host=localhost;Port=5432;Database=messages;Username=app;Password=****;",
+      "Create": true,
+      "Delete": false,
+      "AutoStart": true,
+      "ConcurrentMessageLimit": 1,
+      "PrefetchCount": 4,
+      "SqlTransportOptions": {
+        "Host": "localhost",
+        "Port": 5432,
+        "Database": "messages",
+        "Schema": "transport",
+        "Role": "transport",
+        "Username": "app",
+        "Password": "****"
+      }
+    }
+  }
+}
+```
+
+```csharp
+[DependsOn(
+    typeof(AbpMassTransitModule),
+    typeof(AbpMassTransitPostgreSqlModule)
+)]
+public class YourModule : AbpModule
+{
+}
+```
+
+`Create` and `Delete` control the SQL transport migration hosted service. `SqlTransportOptions` overrides the
+transport connection settings; omitted values fall back to the connection string. For advanced scenarios, use
+`AbpMassTransitPostgreSqlOptions.PostgreSqlPreConfigures`, `PostgreSqlConfigures`, `PostgreSqlPostConfigures`,
+`Producers` and `Consumers`. Use `IPostgreSqlProduceService` when a transport-specific produce service is needed.
+
+### SQL Server SQL Transport
+
+```json
+{
+  "MassTransitOptions": {
+    "Provider": "SqlServer",
+    "Prefix": "SharpAbp",
+    "SqlServerOptions": {
+      "ConnectionString": "Server=localhost;Database=messages;User ID=app;Password=****;",
+      "Create": true,
+      "Delete": false,
+      "AutoStart": true,
+      "ConcurrentMessageLimit": 1,
+      "PrefetchCount": 4,
+      "SqlTransportOptions": {
+        "Host": "localhost",
+        "Database": "messages",
+        "Schema": "transport",
+        "Role": "transport",
+        "Username": "app",
+        "Password": "****"
+      }
+    }
+  }
+}
+```
+
+```csharp
+[DependsOn(
+    typeof(AbpMassTransitModule),
+    typeof(AbpMassTransitSqlServerModule)
+)]
+public class YourModule : AbpModule
+{
+}
+```
+
+`Create` and `Delete` control the SQL transport migration hosted service. `SqlTransportOptions` overrides the
+transport connection settings; omitted values fall back to the connection string. For advanced scenarios, use
+`AbpMassTransitSqlServerOptions.SqlServerPreConfigures`, `SqlServerConfigures`, `SqlServerPostConfigures`,
+`Producers` and `Consumers`. Use `ISqlServerProduceService` when a transport-specific produce service is needed.
+
 ## Usage Examples
 
 ### Publishing Messages

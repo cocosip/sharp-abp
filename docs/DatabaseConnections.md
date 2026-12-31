@@ -4,7 +4,7 @@ Multi-database connection management module supporting dynamic database connecti
 
 ## DbConnections
 
-Core module for managing multiple database connections with support for MySQL, PostgreSQL, SQL Server, Oracle, SQLite, DM (DaMeng), GaussDB and OceanBase.
+Core module for managing multiple database connections with support for MySQL, PostgreSQL, SQL Server, Oracle, SQLite, DM (DaMeng), GaussDB, Kingbase, OpenGauss and OceanBase.
 
 Database connection management accepts a single `DatabaseProvider` enum name or defined
 numeric value and stores its canonical name (`0` becomes `SqlServer`, `1` becomes `MySql`).
@@ -27,6 +27,8 @@ dotnet add package SharpAbp.Abp.DbConnections.Oracle.Devart  # Devart Oracle dri
 dotnet add package SharpAbp.Abp.DbConnections.Sqlite
 dotnet add package SharpAbp.Abp.DbConnections.DM             # DaMeng
 dotnet add package SharpAbp.Abp.DbConnections.GaussDB        # GaussDB
+dotnet add package SharpAbp.Abp.DbConnections.Kingbase      # KingbaseES
+dotnet add package SharpAbp.Abp.DbConnections.OpenGauss     # openGauss
 dotnet add package SharpAbp.Abp.DbConnections.OceanBase     # OceanBase
 ```
 
@@ -54,6 +56,51 @@ Bind the configuration using the same `AbpDbConnectionsOptions.Configure` call b
 the caller opens and disposes it. The Connector detects the tenant mode when opening. `CompatibilityMode=MySql` or
 `CompatibilityMode=Oracle` can constrain the expected mode through the connection string. No DTO or connection factory
 interface changes are required. EF Core configuration still selects its compatibility mode explicitly.
+
+### Kingbase
+
+Add `AbpDbConnectionsKingbaseModule` from `SharpAbp.Abp.DbConnections.Kingbase` to your module dependencies.
+It registers the Kingbase creator and adds `DatabaseProvider.Kingbase` to the supported providers. Connections are
+created with `KingbaseConnection` from KingbaseConnector.
+
+```json
+{
+  "DbConnectionsOptions": {
+    "DbConnections": {
+      "KingbaseReporting": {
+        "DatabaseProvider": "Kingbase",
+        "ConnectionString": "Host=localhost;Port=54321;Database=app;Username=app;Password=****;"
+      }
+    }
+  }
+}
+```
+
+`Compatibility Mode` defaults to `Auto`; set `Compatibility Mode=PostgreSql`, `Oracle`, `MySql` or `SqlServer`
+to require a compatibility mode. TLS defaults to `VerifyFull`, so local plain-transport development requires
+`SSL Mode=Disable`.
+
+### OpenGauss
+
+Add `AbpDbConnectionsOpenGaussModule` from `SharpAbp.Abp.DbConnections.OpenGauss` to your module dependencies.
+It registers the openGauss creator and adds `DatabaseProvider.OpenGauss` to the supported providers. Connections
+are created with `OpenGaussConnection` from OpenGaussConnector.
+
+```json
+{
+  "DbConnectionsOptions": {
+    "DbConnections": {
+      "OpenGaussReporting": {
+        "DatabaseProvider": "OpenGauss",
+        "ConnectionString": "Host=localhost;Port=5432;Database=app;Username=app;Password=****;"
+      }
+    }
+  }
+}
+```
+
+`CompatibilityMode` defaults to `Auto`; set `CompatibilityMode=PG`, `A`, `B`, `C` or `D` to require a
+compatibility mode. `Server Version` optionally pins the expected server version.
 
 ### Configuration
 
@@ -312,6 +359,9 @@ public class DatabaseHealthCheckService : ITransientDependency
 | SQLite | `DatabaseProvider.Sqlite` | `SharpAbp.Abp.DbConnections.Sqlite` |
 | DM (DaMeng) | `DatabaseProvider.Dm` | `SharpAbp.Abp.DbConnections.DM` |
 | GaussDB | `DatabaseProvider.GaussDB` | `SharpAbp.Abp.DbConnections.GaussDB` |
+| Kingbase | `DatabaseProvider.Kingbase` | `SharpAbp.Abp.DbConnections.Kingbase` |
+| OpenGauss | `DatabaseProvider.OpenGauss` | `SharpAbp.Abp.DbConnections.OpenGauss` |
+| OceanBase | `DatabaseProvider.OceanBase` | `SharpAbp.Abp.DbConnections.OceanBase` |
 
 ### Connection String Examples
 
@@ -348,6 +398,21 @@ Server=localhost;Port=5236;User Id=SYSDBA;PWD=SYSDBA;Database=MyDb;
 #### GaussDB
 ```
 Host=localhost;Port=5432;Database=MyDb;Username=gaussdb;Password=****;
+```
+
+#### Kingbase
+```
+Host=localhost;Port=54321;Database=app;Username=app;Password=****;
+```
+
+#### OpenGauss
+```
+Host=localhost;Port=5432;Database=app;Username=app;Password=****;
+```
+
+#### OceanBase
+```
+Server=localhost;Port=2881;User ID=app;Password=****;Database=reports;CompatibilityMode=MySql;
 ```
 
 ---

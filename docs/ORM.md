@@ -200,9 +200,85 @@ public class OrderRepository : DapperRepository<YourDbContext>
 
 ---
 
+## SqlBuilder
+
+`SharpAbp.Abp.Data.SqlBuilder` provides provider-specific SQL dialect adapters and a contributor-based parameter conversion pipeline.
+
+### Installation
+
+```bash
+dotnet add package SharpAbp.Abp.Data.SqlBuilder
+
+# Optional connection-aware mode detection modules
+dotnet add package SharpAbp.Abp.Data.SqlBuilder.DM
+dotnet add package SharpAbp.Abp.Data.SqlBuilder.Kingbase
+dotnet add package SharpAbp.Abp.Data.SqlBuilder.OceanBase
+dotnet add package SharpAbp.Abp.Data.SqlBuilder.OpenGauss
+```
+
+### Configuration
+
+Add `AbpDataSqlBuilderModule` and, when connection-aware mode detection is needed, the matching provider module:
+
+```csharp
+[DependsOn(
+    typeof(AbpDataSqlBuilderModule),
+    typeof(AbpDataSqlBuilderKingbaseModule)
+)]
+public class YourModule : AbpModule
+{
+}
+```
+
+The core package registers a keyed `IDatabaseDialectAdapter` for each `DatabaseProvider`. The DM, Kingbase,
+OceanBase and OpenGauss provider modules replace the default mode detector with one that reads the active
+connection or configured compatibility mode.
+
+### Dialect adapters
+
+Resolve the adapter for the target provider and use it to normalize identifiers for the active connection:
+
+```csharp
+var adapter = serviceProvider.GetKeyedService<IDatabaseDialectAdapter>(DatabaseProvider.Kingbase);
+
+var tableName = adapter.NormalizeTableName(connection, schema: null, tablePrefix: null, "Orders");
+var columnName = adapter.NormalizeColumnName(connection, "Name");
+var parameterName = adapter.NormalizeParameterName(connection, "id");
+```
+
+### Parameter conversion
+
+`ISqlParamConversionService` iterates the registered `ISqlParamConversionContributor` implementations and returns
+the first non-null result. When no contributor matches, it returns the input data unchanged.
+
+```csharp
+public class StatusConversionContributor : ISqlParamConversionContributor, ITransientDependency
+{
+    public Task<bool> IsMatchAsync(ParameterBindingContext context, CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(context.DatabaseProvider == DatabaseProvider.MySql
+            && context.EntityType == typeof(bool));
+    }
+
+    public Task<object> ProcessAsync(ParameterBindingContext context, CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult<object>(context.InputData is true ? 1 : 0);
+    }
+}
+
+Configure<DataSqlBuilderOptions>(options =>
+{
+    options.SqlParamConversionContributors.Add<StatusConversionContributor>();
+});
+
+var converted = await sqlParamConversionService.ConvertParameterAsync(DatabaseProvider.MySql, true);
+```
+
+---
+
 ## EntityFrameworkCore
 
-Entity Framework Core integration with support for DM (DaMeng), GaussDB and OceanBase.
+Entity Framework Core integration with support for DM (DaMeng), GaussDB, Kingbase, OpenGauss and OceanBase.
 
 ### Installation
 
@@ -213,6 +289,8 @@ dotnet add package SharpAbp.Abp.EntityFrameworkCore
 # Database-specific packages
 dotnet add package SharpAbp.Abp.EntityFrameworkCore.DM       # DaMeng
 dotnet add package SharpAbp.Abp.EntityFrameworkCore.GaussDB  # GaussDB
+dotnet add package SharpAbp.Abp.EntityFrameworkCore.Kingbase # KingbaseES
+dotnet add package SharpAbp.Abp.EntityFrameworkCore.OpenGauss # openGauss
 dotnet add package SharpAbp.Abp.EntityFrameworkCore.OceanBase # OceanBase
 ```
 
@@ -286,10 +364,109 @@ Configure connection string in `appsettings.json`:
 }
 ```
 
+#### For Kingbase
+
+`SharpAbp.Abp.EntityFrameworkCore.Kingbase` uses `Sharp.Kingbase.EntityFrameworkCore` 10.0.1 or later (10.x) and KingbaseConnector 0.2.2 or later. Select the compatibility mode explicitly:
+
+```csharp
+using Kingbase.EntityFrameworkCore;
+using SharpAbp.Abp.EntityFrameworkCore;
+using SharpAbp.Abp.EntityFrameworkCore.Kingbase;
+using Volo.Abp.EntityFrameworkCore;
+
+[DependsOn(
+    typeof(AbpEntityFrameworkCoreModule),
+    typeof(AbpEntityFrameworkCoreKingbaseModule)
+)]
+public class YourEntityFrameworkCoreModule : AbpModule
+{
+    public override void ConfigureServices(ServiceConfigurationContext context)
+    {
+        context.Services.AddAbpDbContext<YourDbContext>(options =>
+        {
+            options.AddDefaultRepositories(includeAllEntities: true);
+        });
+
+        Configure<AbpDbContextOptions>(options =>
+        {
+            options.UseKingbase(KingbaseCompatibilityMode.PostgreSql);
+            // Or configure a specific context:
+            // options.UseKingbase<OracleDbContext>(KingbaseCompatibilityMode.Oracle);
+        });
+    }
+}
+```
+
+`KingbaseCompatibilityMode` supports `PostgreSql` (the default), `Oracle`, `MySql` and `SqlServer`. The module
+registers `KingbaseConnectionStringChecker` as the application's `IConnectionStringChecker`, like the DM and
+OceanBase adapters; choose the appropriate checker explicitly when loading several provider modules.
+
+Configure connection string in `appsettings.json`:
+
+```json
+{
+  "ConnectionStrings": {
+    "Default": "Host=localhost;Port=54321;Database=app;Username=app;Password=****;"
+  }
+}
+```
+
+The connector connection string accepts `Compatibility Mode` (default `Auto`) and `SSL Mode` (default `VerifyFull`;
+use `SSL Mode=Disable` for local plain-transport development). Keep the EF Core compatibility mode aligned with the
+server mode.
+
+#### For OpenGauss
+
+`SharpAbp.Abp.EntityFrameworkCore.OpenGauss` uses `Sharp.OpenGauss.EntityFrameworkCore` 10.0.1 or later (10.x) and OpenGaussConnector 0.2.3 or later.
+
+```csharp
+using SharpAbp.Abp.EntityFrameworkCore;
+using SharpAbp.Abp.EntityFrameworkCore.OpenGauss;
+using Volo.Abp.EntityFrameworkCore;
+
+[DependsOn(
+    typeof(AbpEntityFrameworkCoreModule),
+    typeof(AbpEntityFrameworkCoreOpenGaussModule)
+)]
+public class YourEntityFrameworkCoreModule : AbpModule
+{
+    public override void ConfigureServices(ServiceConfigurationContext context)
+    {
+        context.Services.AddAbpDbContext<YourDbContext>(options =>
+        {
+            options.AddDefaultRepositories(includeAllEntities: true);
+        });
+
+        Configure<AbpDbContextOptions>(options =>
+        {
+            options.UseOpenGauss();
+            // Or configure provider options:
+            // options.UseOpenGauss(openGauss => openGauss.CommandTimeout(60));
+        });
+    }
+}
+```
+
+The module registers `OpenGaussConnectionStringChecker` as the application's `IConnectionStringChecker`, like the
+DM and OceanBase adapters; choose the appropriate checker explicitly when loading several provider modules.
+
+Configure connection string in `appsettings.json`:
+
+```json
+{
+  "ConnectionStrings": {
+    "Default": "Host=localhost;Port=5432;Database=app;Username=app;Password=****;"
+  }
+}
+```
+
+The connector connection string accepts `CompatibilityMode` (default `Auto`; set `PG`, `A`, `B`, `C` or `D` to
+require a mode) and an optional `Server Version` to pin the expected server version.
+
 #### For OceanBase
 
-`SharpAbp.Abp.EntityFrameworkCore.OceanBase` uses `Sharp.OceanBase.EntityFrameworkCore` 10.x and
-OceanBaseConnector 0.4.0 or later. Select the tenant compatibility mode explicitly:
+`SharpAbp.Abp.EntityFrameworkCore.OceanBase` uses `Sharp.OceanBase.EntityFrameworkCore` 10.0.3 or later (10.x) and
+OceanBaseConnector 0.6.0 or later. Select the tenant compatibility mode explicitly:
 
 ```csharp
 using OceanBase.EntityFrameworkCore;
@@ -368,6 +545,9 @@ provider specific code, and it is enabled by default.
 | Oracle | driver | strings above 2000 characters become `NCLOB`, binary above 2000 bytes `BLOB` |
 | SQL Server | driver | strings above 4000 characters become `nvarchar(max)`/`varchar(max)` |
 | PostgreSQL | driver | `character varying` up to 10485760 characters, longer strings become `text` |
+| GaussDB | driver | widens long columns; marked properties use `text`/`bytea` |
+| OpenGauss | driver | widens long columns; marked properties use `text`/`bytea` |
+| Kingbase | driver | widens long columns; marked properties use `text`/`bytea` |
 | SQLite | driver | `TEXT`, the configured length is ignored |
 | MySQL | convention | strings above 16383 characters or a table row above 65535 bytes become `longtext` |
 | DM (DaMeng) | convention | strings above 2000 characters become `CLOB`, binary above 2000 bytes `BLOB` |
@@ -375,8 +555,8 @@ provider specific code, and it is enabled by default.
 
 The convention also maps the column type of a marked property for every provider: `NCLOB`/`CLOB` and `BLOB` on
 Oracle, `nvarchar(max)`/`varchar(max)` and `varbinary(max)` on SQL Server, `text`/`bytea` on PostgreSQL,
-GaussDB and OpenGauss, `TEXT`/`BLOB` on SQLite, and the provider column type of the table above for MySQL, DM
-and OceanBase.
+GaussDB, OpenGauss and Kingbase, `TEXT`/`BLOB` on SQLite, and the provider column type of the table above for
+MySQL, DM and OceanBase.
 
 Columns are skipped when they are part of a key, an index or a unique index, are concurrency tokens, are fixed
 length, have a value converter, or when the column type was set explicitly with `HasColumnType`. A skipped long
@@ -432,6 +612,10 @@ Configuration, all values are optional and the built in defaults are shown:
           "StringColumnType": "text",
           "BinaryColumnType": "bytea"
         },
+        "Kingbase": {
+          "StringColumnType": "text",
+          "BinaryColumnType": "bytea"
+        },
         "Sqlite": {
           "StringColumnType": "TEXT",
           "BinaryColumnType": "BLOB"
@@ -442,8 +626,8 @@ Configuration, all values are optional and the built in defaults are shown:
 }
 ```
 
-The Oracle, SQL Server, PostgreSQL, GaussDB, OpenGauss and SQLite entries have no length limits, because those
-drivers widen long columns by themselves; they only define the column type of a property marked with
+The Oracle, SQL Server, PostgreSQL, GaussDB, OpenGauss, Kingbase and SQLite entries have no length limits, because
+those drivers widen long columns by themselves; they only define the column type of a property marked with
 `[LargeTextColumn]`.
 
 An entry under `Providers` replaces the built in entry of that provider as a whole, so write all fields of

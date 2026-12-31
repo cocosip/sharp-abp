@@ -19,6 +19,11 @@ Run from the repository root with the .NET 10 SDK:
 
 Keep `Build-All.ps1` aligned with `.github/workflows/ci-cd.yml`.
 
+ConfigureAwait weaving is configured centrally in `configureawait.props` through the shared Fody
+`WeaverConfiguration` property and only runs in `Release` builds; `FodyGenerateXsd` is set to `false`.
+Do not add per-project `FodyWeavers.xml` or `FodyWeavers.xsd` files unless a component assembly
+(`Blazor` or `AspNetCore.Components`) needs its own synchronization-context settings.
+
 ## Coding Style & Naming Conventions
 
 Follow nearby formatting: C# typically uses four spaces. Use PascalCase for public members, camelCase for locals, `Async` suffixes, and `SharpAbp.*` namespaces. Respect shared `LangVersion` settings. Centralize NuGet versions in `Directory.Packages.props`; omit inline package versions.
