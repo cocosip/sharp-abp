@@ -35,7 +35,10 @@ namespace SharpAbp.Abp.FileStoring
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
         }
 
-        private FileProviderSaveArgs Args(Stream stream, bool overwrite = false, CancellationToken cancellationToken = default)
+        private FileProviderSaveArgs Args(Stream stream, bool overwrite = false)
+            => CreateArgs(stream, overwrite, CancellationToken.None);
+
+        private FileProviderSaveArgs CreateArgs(Stream stream, bool overwrite, CancellationToken cancellationToken)
             => new("docs", _configuration, "file.txt", stream, ".txt", overwrite, cancellationToken);
 
         private string FilePath => _calculator.Calculate(new FileProviderSaveArgs("docs", _configuration, "file.txt"));
@@ -63,7 +66,7 @@ namespace SharpAbp.Abp.FileStoring
                 throw new IOException("Read failed after copying a prefix");
             });
 
-            var exception = await Record.ExceptionAsync(() => _provider.SaveAsync(Args(stream, overwrite, cancellation.Token)));
+            var exception = await Record.ExceptionAsync(() => _provider.SaveAsync(CreateArgs(stream, overwrite, cancellation.Token)));
 
             if (cancel)
             {
@@ -96,7 +99,7 @@ namespace SharpAbp.Abp.FileStoring
             }
             using var stream = new ControlledCopyStream(() => throw new IOException("Persistent read failure"), canSeek: true);
 
-            await Assert.ThrowsAsync<IOException>(() => _provider.SaveAsync(Args(stream, overwrite, TestContext.Current.CancellationToken)));
+            await Assert.ThrowsAsync<IOException>(() => _provider.SaveAsync(CreateArgs(stream, overwrite, TestContext.Current.CancellationToken)));
 
             Assert.Equal(3, stream.CopyCount);
             if (overwrite)
@@ -121,7 +124,7 @@ namespace SharpAbp.Abp.FileStoring
             }
             using var stream = new MemoryStream(Encoding.UTF8.GetBytes("replacement"));
 
-            await _provider.SaveAsync(Args(stream, true, TestContext.Current.CancellationToken));
+            await _provider.SaveAsync(CreateArgs(stream, true, TestContext.Current.CancellationToken));
 
             Assert.Equal("replacement", await File.ReadAllTextAsync(FilePath, TestContext.Current.CancellationToken));
             if (OperatingSystem.IsWindows())
@@ -146,7 +149,7 @@ namespace SharpAbp.Abp.FileStoring
                 entered.SetResult();
                 await release.Task;
             });
-            var save = _provider.SaveAsync(Args(stream, overwrite, TestContext.Current.CancellationToken));
+            var save = _provider.SaveAsync(CreateArgs(stream, overwrite, TestContext.Current.CancellationToken));
             await entered.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             try
             {
@@ -181,8 +184,8 @@ namespace SharpAbp.Abp.FileStoring
             }
             using var first = new ControlledCopyStream(Pause, "first-content");
             using var second = new ControlledCopyStream(Pause, "second-content");
-            var firstSave = Record.ExceptionAsync(() => _provider.SaveAsync(Args(first, cancellationToken: TestContext.Current.CancellationToken))).AsTask();
-            var secondSave = Record.ExceptionAsync(() => _provider.SaveAsync(Args(second, cancellationToken: TestContext.Current.CancellationToken))).AsTask();
+            var firstSave = Record.ExceptionAsync(() => _provider.SaveAsync(Args(first))).AsTask();
+            var secondSave = Record.ExceptionAsync(() => _provider.SaveAsync(Args(second))).AsTask();
             try
             {
                 Assert.True(await entered.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
